@@ -28,7 +28,7 @@
 | 빈 트랩 `0xFE/0` | 그대로(stay) | `empty` | `0` |
 | 실패 `0xFE/0xFF`·응답 없음 | 그대로(stay) | `fail` | `null` |
 
-업링크 예: `{"trapId":"trap-01","location":"z-kitchen","boot":12,"uptimeMs":8450,"result":"target","species":1,"command":"hold","door":"closed","load_g":52.3,"temp_c":23.1,"humidity_pct":55.2,"lux":130.0,"battery_mv":null,"eco2":450,"tvoc":12}`
+업링크 예 (토픽 `trap/v1/TRAP-01/event`, 11-27 ID를 `trap-01` → `TRAP-01`): `{"trapId":"TRAP-01","location":"z-kitchen","boot":12,"uptimeMs":8450,"result":"target","species":1,"command":"hold","door":"closed","load_g":52.3,"temp_c":23.1,"humidity_pct":55.2,"lux":130.0,"battery_mv":null,"eco2":450,"tvoc":12}`
 시험(11-27): `sbexeb` → 빈 트랩 `0xFE species 0`·`"species":0`, 쥐 아님 `0x00 species 2`·`"species":2`, 기준 저장·삭제 정상. 쥐(`0x01/1`)는 실제 쥐가 없어 보드로는 아직 확인 못 함.
 
 ## 팀과 맞춰야 할 점
