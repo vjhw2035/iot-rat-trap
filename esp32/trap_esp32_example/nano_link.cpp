@@ -1,0 +1,148 @@
+#include "nano_link.h"
+
+nano_link::Link nanoLink;
+
+namespace nano_link {
+
+// Must match camera/camera_capture/camera_capture.ino on the Nano.
+const char* const DEVICE_NAME = "RatTrap-Nano";
+const char* const SERVICE_UUID = "b4b64077-bf37-4822-ad6b-775bbddd369f";
+const char* const RESULT_UUID = "def84749-e8b0-4a99-9346-7d8c5a387aae";
+const char* const TRIGGER_UUID = "a09c821f-8dab-418e-99b7-1cfcb3621cce";
+const uint8_t TRIGGER_SET_BASELINE = 0xB0;
+const uint8_t TRIGGER_CLEAR_BASELINE = 0xBF;
+
+// Measured on the Nano (11-26, camera low power on): 1 photo ~5.5 s, 3-photo vote ~13 s,
+// empty trap 3 photos ~2.5-5 s, baseline ~1-3 s. Timeouts leave margin.
+const uint32_t VOTE_TIMEOUT_PER_SHOT_MS = 8000;
+const uint32_t VOTE_TIMEOUT_BASE_MS = 5000;
+const uint32_t BASELINE_TIMEOUT_MS = 10000;
+const uint32_t RESCAN_MS = 10000;  // restart a scan that found nothing
+
+const char* labelName(Label label) {
+  switch (label) {
+    case Label::TargetRodent: return "target_rodent";
+    case Label::NonTarget: return "non_target";
+    case Label::Empty: return "empty";
+    case Label::BaselineSet: return "baseline_set";
+    case Label::BaselineCleared: return "baseline_cleared";
+    case Label::Timeout: return "timeout";
+    default: return "unknown";
+  }
+}
+
+bool Link::begin(ResultCallback onResult, StateCallback onState) {
+  onResult_ = onResult;
+  onState_ = onState;
+  if (!BLE.begin()) return false;
+  startScan();
+  return true;
+}
+
+void Link::startScan() {
+  BLE.scanForUuid(SERVICE_UUID);
+  lastScanStart_ = millis();
+  state_ = State::Scanning;
+}
+
+void Link::connectTo(BLEDevice& device) {
+  BLE.stopScan();
+  if (!device.connect()) { startScan(); return; }          // blocks ~1 s
+  if (!device.discoverAttributes()) {                      // blocks ~1-2 s
+    device.disconnect();
+    startScan();
+    return;
+  }
+  result_ = device.characteristic(RESULT_UUID);
+  trigger_ = device.characteristic(TRIGGER_UUID);
+  if (!result_ || !trigger_ || !result_.canSubscribe() || !result_.subscribe()) {
+    device.disconnect();
+    startScan();
+    return;
+  }
+  peripheral_ = device;
+  state_ = State::Connected;
+  if (onState_) onState_(true);
+}
+
+void Link::update() {
+  BLE.poll();
+  switch (state_) {
+    case State::Idle:
+      return;
+    case State::Scanning: {
+      BLEDevice found = BLE.available();
+      if (found && found.localName() == DEVICE_NAME) {
+        connectTo(found);
+      } else if (millis() - lastScanStart_ > RESCAN_MS) {
+        BLE.stopScan();
+        startScan();
+      }
+      return;
+    }
+    case State::Connected:
+      if (!peripheral_.connected()) {
+        state_ = State::Idle;
+        if (pending_ && onResult_) {
+          Result r{};
+          r.label = Label::Timeout;
+          r.requested = true;
+          r.elapsedMs = millis() - requestedAt_;
+          onResult_(r);
+        }
+        pending_ = false;
+        if (onState_) onState_(false);
+        startScan();
+        return;
+      }
+      if (result_.valueUpdated()) handleNotification();
+      if (pending_ && millis() - requestedAt_ > timeoutMs_) {
+        pending_ = false;
+        if (onResult_) {
+          Result r{};
+          r.label = Label::Timeout;
+          r.requested = true;
+          r.elapsedMs = millis() - requestedAt_;
+          onResult_(r);
+        }
+      }
+      return;
+  }
+}
+
+void Link::handleNotification() {
+  uint8_t b[8] = {};
+  if (result_.readValue(b, sizeof(b)) != sizeof(b)) return;
+  Result r;
+  r.seq = b[0] | (b[1] << 8);
+  if (r.seq == 0) return;  // initial value after the Nano boots
+  r.label = b[2] <= 4 ? static_cast<Label>(b[2]) : Label::Unknown;
+  r.targetScore = b[3] / 255.0f;
+  r.inferenceMs = b[4] | (b[5] << 8);
+  r.shots = b[6];
+  r.targetVotes = b[7];
+  r.requested = pending_;
+  r.elapsedMs = pending_ ? millis() - requestedAt_ : 0;
+  pending_ = false;
+  if (onResult_) onResult_(r);
+}
+
+bool Link::write(uint8_t value, uint32_t timeoutMs) {
+  if (state_ != State::Connected || pending_) return false;
+  if (!trigger_.writeValue(value)) return false;
+  pending_ = true;
+  requestedAt_ = millis();
+  timeoutMs_ = timeoutMs;
+  return true;
+}
+
+bool Link::requestVote(uint8_t shots) {
+  if (shots < 1 || shots > 5) shots = 3;
+  return write(shots, VOTE_TIMEOUT_BASE_MS + VOTE_TIMEOUT_PER_SHOT_MS * shots);
+}
+
+bool Link::requestBaseline() { return write(TRIGGER_SET_BASELINE, BASELINE_TIMEOUT_MS); }
+
+bool Link::clearBaseline() { return write(TRIGGER_CLEAR_BASELINE, BASELINE_TIMEOUT_MS); }
+
+}  // namespace nano_link

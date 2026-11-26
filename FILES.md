@@ -52,6 +52,15 @@
 | `infer_test/` | 보드 추론 입력 이미지(PC 결과 비교용) |
 | `mac_20261126/` | 맥에서 찍은 것: 밤 어두운 화면, 천장, 철망 트랩(빈 트랩·휴대폰 화면 생쥐·참새), `_thumb` = `D` 썸네일 |
 
+## 3-1. ESP32 쪽 (ESP32 담당에게 넘길 것) — `esp32/`
+| 파일 | 역할 |
+|---|---|
+| `ESP32_INTERFACE.md` | ESP32 담당용 안내: 합치는 방법, 판정별 동작, 기준 사진 규칙, BLE 규약, 같이 정할 점 |
+| `trap_esp32_example/nano_link.h`, `.cpp` | 기존 ESP32 스케치에 복사해 쓰는 BLE 모듈(ArduinoBLE, `update()` 한 줄) |
+| `trap_esp32_example/trap_esp32_example.ino` | 사용 예제: 진입 센서 자리(D2), RGB LED, 문 동작 stub, 시리얼 `v`/`b`/`x` |
+
+컴파일: `arduino-cli compile --fqbn arduino:esp32:nano_nora esp32/trap_esp32_example` (코어 arduino:esp32 2.0.18-arduino.5)
+
 ## 4. 사진 검수 — `photo_review/`
 | 파일 | 내용 |
 |---|---|
