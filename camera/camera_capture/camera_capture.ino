@@ -466,13 +466,13 @@ void idleRefresh() {
 // Moved-trap re-baseline (11-27, replaces the ESP32's 30-min refresh). While idle the accelerometer is read
 // once a second. A reading more than MOVE_G away from the resting reference means the trap is being moved;
 // once readings stay within STILL_G of each other for SETTLE_MS, the trap is at its new place and the
-// baseline is re-taken. Known risk: a rat that shook the trap and is still in view 30 s later becomes part
+// baseline is re-taken. Known risk: a rat that shook the trap and is still in view 15 s later becomes part
 // of the baseline (user decision 11-27: accepted, no extra check). Skipped while an animal is held (last decision target_rodent: a rat shaking the
 // trap must not become the baseline) and when there is no baseline (cleared on purpose).
 const unsigned long IMU_PERIOD_MS = 1000;
 const float MOVE_G = 0.08f;               // ~5 degrees of tilt, or a jolt while carried
 const float STILL_G = 0.04f;              // resting noise between readings measured up to 0.026 g (11-27)
-const unsigned long SETTLE_MS = 30000UL;
+const unsigned long SETTLE_MS = 15000UL;  // 30 s -> 15 s (user, 11-27)
 bool imuReady = false, moving = false, holdingTarget = false;
 bool restSet = false;
 float restA[3], lastA[3];
