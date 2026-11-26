@@ -10,7 +10,7 @@
 | 모델 프로젝트 | `C:\Users\vjhw2\OneDrive\문서\ChatGPT\IoT\` | OneDrive로 자동 동기화. 단 `.venv\`는 옮기지 말고 노트북에서 새로 만들 것 |
 | NZ 원본 결과(선택) | `D:\IoT_lila\` (약 1GB) | NZ 사진을 **더 받을 때만** 필요. 다시 받을 수도 있음(README의 LILA 링크) |
 
-- 학습에 쓰는 사진(`data/raw`)·분할(`data/processed`)·최종 모델(`runs/a025-128-kd-01`)은 모두 모델 프로젝트 안에 있습니다.
+- 학습에 쓰는 사진(`data/raw`)·분할(`data/processed`)·보드 모델(`runs/a025-128-synth-01`, 이전 `a025-128-kd-01`)은 모두 모델 프로젝트 안에 있습니다.
 - 노트북의 사용자 이름이나 OneDrive 경로가 달라도 됩니다. `load_manifest`가 `data/raw`를 찾아 쓰고, 사진마다 해시로 같은 파일인지 검사합니다.
 - OneDrive가 `.venv`(수 GB)를 동기화하지 않도록 제외하는 게 좋습니다. 노트북에서 만든 `.venv`도 마찬가지입니다.
 
@@ -86,7 +86,7 @@ arduino-cli compile -u -p /dev/cu.usbmodemXXXX --fqbn arduino:mbed_nano:nano33bl
 |---|---|
 | 카메라 촬영·전처리(가운데 240 → 128×128 흑백) | ✅ 보드·PC 일치 실측 |
 | 데이터 | ✅ 쥐 1,219 / 비대상 1,310 (iNaturalist + NZ Trailcams), 그룹 분할 1,759/377/393 |
-| 모델 | ✅ MobileNetV1 α0.25·128, 증류(선생 EfficientNetB0 93.6%) → **검증 INT8 81.2%** (`runs/a025-128-kd-01`) |
+| 모델 | ✅ MobileNetV1 α0.25·128, 증류. **11-27 트랩 배경 합성으로 재학습한 `runs/a025-128-synth-01`을 보드에 올림**: 자연 시험 82.4%(쥐 놓침 22%), 트랩 합성 NZ 쥐 76~87%. 이전 `kd-01`(시험 77.4%)은 태그 `model-kd-01` |
 | Nano 추론 | ✅ TFLite Micro, 배포용 1채널 그래프, arena 126KB, 추론 1.3~2.1초 |
 | BLE | ✅ `RatTrap-Nano` Result notify / Trigger write, PC(bleak)로 시험 |
 | 판정 장수 | ✅ 기본 1장(약 6초, 11-26 팀 결정). 2~5장 평균 투표도 가능 |

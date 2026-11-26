@@ -4,7 +4,7 @@
 #include "tensorflow/lite/micro/micro_mutable_op_resolver.h"
 #include "tensorflow/lite/micro/micro_interpreter.h"
 #include "tensorflow/lite/schema/schema_generated.h"
-#include "model_data.h"  // runs/a025-128-kd-01, deploy export: no Rescaling, 1 gray channel (classes: target_rodent, non_target)
+#include "model_data.h"  // runs/a025-128-synth-01 (11-27, trap-background composites; previous: tag model-kd-01), deploy export: no Rescaling, 1 gray channel (classes: target_rodent, non_target)
 #include <ArduinoBLE.h>
 #include <Arducam_Mega.h>
 #include "camera_guard.h"
