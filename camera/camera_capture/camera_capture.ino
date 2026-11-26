@@ -19,6 +19,7 @@ bool cameraReady = false;
 CAM_IMAGE_MODE lastMode = CAM_IMAGE_MODE_NONE;
 CAM_IMAGE_PIX_FMT lastFormat = CAM_IMAGE_PIX_FMT_NONE;
 const uint32_t FIFO_SPI_HZ = 4000000;  // FIFO reads only; registers stay at 1 MHz.
+const unsigned long IDLE_POLL_MS = 20;     // loop() sleeps this long when idle (mbed delay lets the CPU sleep)
 
 // TFLite Micro. Arena size from measurement (see RESULT's last field).
 constexpr int kTensorArenaSize = 128 * 1024;  // hardware: 125,556 B used (1-channel deploy model)
@@ -101,8 +102,37 @@ bool readFifo(uint8_t* data, size_t length) {
   return true;
 }
 
+// Camera low power between commands (battery). Sensor 0x84 (SENSOR_3MP_2): the SDK writes a sensor
+// register; its I2C waits are bounded by camera_guard. If waking fails, the camera is re-initialized
+// (begin() resets the sensor, which also wakes it).
+bool cameraAsleep = false;
+
+void cameraSleep() {
+  if (!cameraReady || cameraAsleep) return;
+  camera_guard::start("sleep");
+  SPI.beginTransaction(SPISettings(1000000, MSBFIRST, SPI_MODE0));
+  camera.lowPowerOn();
+  SPI.endTransaction();
+  if (camera_guard::failed()) {
+    cameraReady = false;  // next command re-initializes
+    if (Serial) camera_guard::report();
+    return;
+  }
+  cameraAsleep = true;
+}
+
+// Hardware 11-26: after the SDK's lowPowerOff() (even +1 s settle) every capture returned an invalid
+// FIFO length. So waking = full re-initialization (begin() resets the sensor), about +1.5 s per command.
+bool cameraWake() {
+  if (!cameraAsleep) return true;
+  cameraAsleep = false;
+  cameraReady = false;
+  return initializeCamera();
+}
+
 // Returns the FIFO length, or 0 after reporting an error.
 uint32_t takePhoto(CAM_IMAGE_MODE mode, CAM_IMAGE_PIX_FMT format) {
+  if (!cameraWake()) return 0;
   Serial.println("CAPTURE: taking photo...");
   Serial.flush();
   camera_guard::start("capture");
@@ -390,8 +420,8 @@ void clearBaseline() {
 // when it still counts as empty. This follows slow changes (daylight, exposure) so they never build up past
 // the cell threshold. A sudden change (moved trap, moved object outside, an animal) is NOT absorbed:
 // that needs 'B' / Trigger 0xB0. RAM copy every time; flash every FLASH_EVERY refreshes (flash wear).
-const unsigned long REFRESH_MS = 10UL * 60UL * 1000UL;
-const uint8_t FLASH_EVERY = 6;  // ~1 hour; 10k erase cycles -> > 1 year
+const unsigned long REFRESH_MS = 30UL * 60UL * 1000UL;  // light changes slowly; 30 min saves battery
+const uint8_t FLASH_EVERY = 2;  // ~1 hour; 10k erase cycles -> > 1 year
 unsigned long lastActivity = 0;
 uint8_t refreshesSinceFlash = 0;
 uint16_t refreshAdopted = 0, refreshKept = 0;
@@ -641,6 +671,9 @@ void setup() {
   pinMode(CAMERA_CS, OUTPUT);
   digitalWrite(CAMERA_CS, HIGH);
   camera_guard::install(camera.getCameraInstance());
+  // Battery: power LED off (about 1-2 mA saved; the board looks "off" while running).
+  pinMode(LED_PWR, OUTPUT);
+  digitalWrite(LED_PWR, LOW);
   Serial.begin(115200);
   // Camera initializes on the first command, so startup messages are not lost.
   loadBaseline();
@@ -662,20 +695,30 @@ void handleTrigger(uint8_t value) {
   runVote(value >= 1 && value <= MAX_SHOTS ? value : DEFAULT_SHOTS);
 }
 
+void handleSerialCommand(char command);
+
 void loop() {
   if (bleReady) {
     BLE.poll();
     if (triggerChar.written()) {
       handleTrigger(triggerChar.value());
       lastActivity = millis();
+      cameraSleep();
+      return;
     }
   }
-  if (!Serial || !Serial.available()) {
-    idleRefresh();
+  if (Serial && Serial.available()) {
+    handleSerialCommand(Serial.read());
+    lastActivity = millis();
+    cameraSleep();
     return;
   }
-  char command = Serial.read();
-  lastActivity = millis();
+  idleRefresh();
+  cameraSleep();         // no-op unless a refresh (or init) just woke it
+  delay(IDLE_POLL_MS);   // battery: let the CPU sleep between polls
+}
+
+void handleSerialCommand(char command) {
   if (command == 'p' || command == 'P') {
     Serial.println(bleReady ? "BLE: advertising as RatTrap-Nano" : "BLE: not started");
     if (baselineReady) {
