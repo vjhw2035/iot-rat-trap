@@ -1,0 +1,207 @@
+# Claude 인수인계: Nano 33 BLE + Arducam Mega NoIR 촬영
+
+정리일: 2026-11-23 (한국 시간). 이 문서는 사용자와의 대화 및 현재 작업 폴더의 실제 파일을 기준으로 작성했다.
+
+## 1. 먼저 읽을 현재 상태
+
+- 당장 목표는 **카메라로 사진 한 장 촬영 → USB로 Mac 수신 → JPG 저장/확인**이다. AI 분류·BLE·서보 제어는 아직 이 코드에 구현하지 않았다.
+- 사용자 보드는 프로젝트 자료상 **Arduino Nano 33 BLE Sense Lite**, 카메라는 **Arducam Mega 3MP SPI M12 NoIR**다. 실제 제품 실크/리비전 사진은 확인하지 않았다.
+- 사용자가 직접 수행한 SPI 진단에서 **100kHz와 1MHz 양쪽 모두 `STABLE_3MP`**, `ID=0x84`, `STATE=0x22`를 보고했다. 한 속도만 성공했다고 다시 묻거나 속도 문제로 단정하지 말 것.
+- 대화상 마지막 촬영 실행 기록은 `INIT: initializing camera...` 뒤 30초 READY 타임아웃이다. `camera.begin()`에서 반환하지 않는 것으로 추정되지만, 내부 어느 대기인지 아직 계측하지 않았다.
+- **중요한 최신 파일 증거:** 현재 photos 폴더에 JPEG 4장이 존재한다. 2026-11-23 인수인계 작성 시 4장 모두 Pillow 전체 디코딩 성공, 320×240 확인. 사용자가 이 파일의 생성 경위나 촬영 성공을 대화에서 명시적으로 설명하지는 않았다. 현재도 반드시 실패 중이라고 가정하지 말고, 먼저 이 사진이 실제 촬영 결과인지와 가장 최근 실행 결과를 확인할 것. 이미지 장면 자체는 검토하지 않았다.
+- 마지막으로 해결한 문제는 Python 문법 오류였다. 사용자가 `capture.py` 첫 줄에 `4`를 넣어 `4"""Receive...`가 되어 있었다. 숫자를 제거했고 Python 파일 문법 검사를 통과했다. 그 이후 사용자 실행 결과는 아직 없다.
+
+## 2. 프로젝트 전체 맥락
+
+AI로 목표 동물종을 식별하는 트랩도어 및 설치 위치 추천 프로젝트다. 초기 시연은 트랩 안에 동물 인쇄 사진을 두는 방식으로 계획했다.
+
+| 장치 | 계획된 역할 |
+|---|---|
+| ESP32 | 진입 센서, 도어 서보, 환경 데이터, BLE/Wi-Fi 통신 |
+| Nano 33 BLE Sense Lite | 카메라 촬영, 향후 온디바이스 동물 분류, 결과 전송 |
+| Raspberry Pi 5 2GB | 기록 저장, 대시보드, 설치 위치 분석 |
+
+장기 계획에서 Nano↔ESP32는 BLE, ESP32↔Pi는 Wi-Fi다. 이번 묶음은 카메라 단독 시험만 포함한다. 예전 별개 과제인 A/B proximity BLE 중앙장치 코드와 물리 실험 보고서는 관련 없어서 제외했다.
+
+## 3. 실제 환경과 경로
+
+원래 작업 폴더:
+`/Users/user1/Downloads/4-2학습도우미/iot_camera_test`
+
+macOS 파일 이름은 한글 분해형으로 저장될 수 있으므로 파일을 찾을 때 실제 디렉터리 목록을 확인한다.
+
+- Mac + Anaconda Spyder. Python `/opt/anaconda3/bin/python` (Python 3.13 계열).
+- 설치 확인됨: pyserial 3.5, Pillow 11.1.0.
+- Arduino IDE에 동봉된 CLI:
+  `/Applications/Arduino IDE.app/Contents/Resources/app/lib/backend/resources/arduino-cli`
+- 설치된 보드 코어: `arduino:mbed_nano` 4.6.0.
+- 컴파일 대상 FQBN: `arduino:mbed_nano:nano33ble`.
+- 설치된 카메라 SDK: `/Users/user1/Documents/Arduino/libraries/Arducam_Mega`, version 3.0.0.
+- 기존 USB 포트: `/dev/cu.usbmodem14101`. 연결/노트북 변경 시 달라질 수 있다.
+- 원래 `spyder_capture.py`는 위 Mac 포트로 고정되어 있었으나, **전달본만 `PORT = None`으로 변경**하여 실행할 때 포트를 선택하도록 했다. 원본 작업 파일의 포트 설정은 보존했다.
+
+## 4. 배선과 전원
+
+| Arducam Mega | Nano |
+|---|---|
+| VCC | 3.3V / +3V3 |
+| GND | GND |
+| SCK | D13 |
+| MISO | D12 |
+| MOSI | D11 |
+| CS | D10 |
+
+이는 Mega SPI 모듈 기준이다. 라즈베리파이용 CSI 리본 NoIR 카메라에는 적용되지 않는다. NoIR는 IR 차단 필터가 없다는 광학적 특성이며 연결 규격을 뜻하지 않는다.
+
+- SPI 신호용 레벨 변환기는 이 3.3V 구성에서 필요하지 않다.
+- 카메라 소비 전류(제조사 Mega-3MP 표 약 56~136mA)와 GPIO 핀당 15mA 한도는 다르다. 전원은 GPIO가 아닌 3.3V 전원 핀에서 공급한다.
+- 3.3V 레귤레이터 IC의 정격 전체가 외부 부하 허용 전류라는 뜻은 아니다. USB 공급, 보드 자체 소비, 발열, 실제 보드 리비전까지 고려해야 한다.
+- 서보 및 고출력 IR 조명까지 Nano 3.3V에서 함께 공급하지 않는다. 실제 부하 상태 전압/전류 안정성은 아직 계측하지 않았다.
+- RESET 버튼 한 번은 보드 재시작이다. 카메라 전원이 반드시 꺼지는 것은 아니다. 완전 전원 재인가 시험 시 별도 카메라 전원도 함께 끄도록 안내했으나 결과는 미확인이다.
+
+## 5. 파일별 역할
+
+| 파일 | 용도 |
+|---|---|
+| camera_capture/camera_capture.ino | 사진 촬영용 펌웨어. Arduino IDE에서 이 파일을 업로드 |
+| camera_diagnostic/camera_diagnostic.ino | SDK 초기화 없이 SPI 레지스터 직접 읽기. 촬영 기능 없음 |
+| capture.py | USB 명령 송신, 프레임 수신, 길이/체크섬/JPEG 검증, 저장 |
+| spyder_capture.py | Spyder F5용 진입점. capture.main() 호출 및 사진 자동 열기 설정 |
+| requirements.txt | pyserial, Pillow 버전 범위 |
+| test_capture.py | PC 프로토콜·저장·오류 처리 자동 시험 10개 |
+| libraries/Arducam_Mega_3.0.0_minimal.zip | 현재 설치된 SDK에서 src, library.properties, 라이선스만 추린 설치용 ZIP |
+| photos/*.jpg | 현재 작업 폴더에 있던 JPEG 4장. 생성 경위는 사용자 확인 필요 |
+| VALIDATION.txt | 인수인계 작성 시 다시 실행한 검증 결과 |
+
+라이브러리 원본 전체 ZIP은 약 29.6MB여서 이전 전달이 20MB 제한에 걸렸다. 이번에는 예제/GUI/기타 플랫폼 자료를 제외한 최소 빌드 소스만 포함했다. MIT 라이선스도 포함했다. Arduino 보드 코어와 Python 자체는 별도 설치한다.
+
+## 6. 촬영 펌웨어 동작
+
+- `Serial.begin(115200)`. PC의 P/C 명령이 올 때까지 카메라 초기화는 미룬다.
+- CS=D10. SPI 1MHz, MSBFIRST, MODE0을 초기화/촬영/FIFO 읽기 각각 명시한다.
+- `Arducam_Mega camera(CAMERA_CS)`는 전역 객체이며 SDK 생성자가 SPI.begin/CS 설정도 수행한다. 사용자 코드가 명령 처리 시 SPI.begin을 다시 호출한다. 이 전역 생성 시점은 향후 검토 후보이며 원인으로 확정하지 않았다.
+- `lowPowerMode=0` 설정 후 `camera.begin()` 호출.
+- 반환하면 sensor ID 출력 및 0x82/0x84/0x86인지 검사한 뒤 1초 대기, READY 송신.
+- C 명령으로 QVGA 320×240 JPEG 촬영. 사진 전체를 Nano RAM에 넣지 않고 128바이트씩 전송한다.
+- R 명령: QVGA RGB565로 찍어 가운데 240×240을 8비트 RGB 박스 평균으로 128×128로 줄인 뒤 Pillow "L" 공식으로 흑백 변환해 16,384바이트로 보낸다 — 모델 입력(MobileNetV1 α0.25·128, 흑백을 3채널로 복사), 비율 유지. 적외선 조명 촬영 전제(2026-11-25 흑백·128 전환, PC 전처리와 평균 차이 1.7~2.6). 센서의 96×96·128×128·320×320 모드는 4:3 전체를 눌러 넣어서 쓰지 않는다(2026-11-24 실측). 해상도·형식 전환 직후 첫 장은 이전 설정으로 나올 수 있어 전환 시 한 장을 버린다. FIFO는 SDK readBuff(바이트 단위) 대신 readFifo()의 블록 전송(4MHz)으로 읽는다(R 판독 약 5s→0.5s). PC: `capture.py --gray`.
+- I 명령(2026-11-26): R과 같은 128×128 흑백을 모델 입력 텐서(1채널) 자리에 바로 만들어 먼저 FRAME으로 보낸 뒤, `pixel/127.5−1`을 int8로 양자화(lrintf, 짝수 반올림)하고 TFLite Micro(Chirale_TensorFLowLite 2.0.0)로 추론 → `RESULT <label> <target> <non_target> <ms> <arena> <입력합>`. 모델 `model_data.cpp` = runs/a025-128-kd-01 배포용(정규화 층 없음, conv1을 흑백 1채널로 접음 — `train.deploy_model`). 실측: arena 125,556B(설정 128KB), 추론 1.3s(BLE 꺼짐)/2.1s(BLE 켜짐). 보드·PC 입력 비트 일치, 점수 차 ≤0.012, 분류 동일. PC: `capture.py --infer`. 주의: Arducam 헤더의 `#define Bool char` 때문에 TFLM 헤더를 먼저 include.
+- BLE(2026-11-26, ArduinoBLE 2.1.1): 주변기기 이름 `RatTrap-Nano`, 서비스 `b4b64077-bf37-4822-ad6b-775bbddd369f`. Result `def84749-e8b0-4a99-9346-7d8c5a387aae`(read·notify, 8바이트 LE: uint16 seq, uint8 label 0=target_rodent/1=non_target/2=empty, uint8 평균 target 점수 0~255, uint16 추론 ms 합계, uint8 촬영 장수, uint8 target 표 수). Trigger `a09c821f-8dab-418e-99b7-1cfcb3621cce`(write, 값 = 촬영 장수 1~5, 그 외 → 3장 투표; 이미지는 안 보냄). USB 없이도 동작. PC 시험: `py -3.12 ble_test.py [횟수] [장수]`(bleak) — 1장 트리거→알림 약 3.2s, 3장 투표 약 9.4s.
+- 여러 장 투표(2026-11-26): 연속 N장(기본 3)을 찍어 target 점수 **평균 ≥ 0.5**면 target_rodent. USB `V` → `VOTE <label> <평균> <장수> <target 표> <추론 ms 합> <각 장 점수…>`. 1장당 촬영 약 0.9s + 추론 약 2.2s. `I`(1장, 이미지 전송, RESULT 형식 그대로)는 검증용으로 유지. 메모리: 플래시 72%, 전역 RAM 204KB(77%). BLE.begin은 힙이 필요해 전역 RAM ~210KB 이상이면 실패(arena 156KB 3채널 모델 때 실패 → 1채널로 해결).
+- 빈 트랩 거르기 + 자동 자르기(2026-11-26, 맥에서, ROADMAP 4-4): 기준(빈 트랩) 썸네일이 있으면 매 촬영 전에 QVGA 전체를 40×30 흑백 썸네일(8×8칸 평균)로 한 번 찍어 비교한다. 전체 밝기 차(offset)를 뺀 칸 차이 > 20인 칸 중 이웃도 바뀐 칸만 세어 **3칸 미만이면 empty**(추론 생략). 아니면 바뀐 칸 상자 + 여유 3칸을 정사각형으로(변 160~240 QVGA px, 128 이상이라 확대 없음) 잘라 **다시 찍어** 모델 입력으로 만든다 → 동물 있는 장은 촬영 1번 추가(약 +0.9s). 기준 없으면 예전처럼 가운데 240×240.
+  - 명령: `B` 기준 저장(플래시 마지막 섹터, FlashIAP — 재시작 후에도 유지 확인), `X` 기준 삭제, `D` 진단(FRAME 1200B 썸네일 + `ROI <x> <y> <변> <바뀐칸> <최대차> <밝기보정>`). `I`는 `ROI …` 줄을 먼저 출력하고, empty여도 진단용으로 추론까지 한다(RESULT 라벨만 empty). `V`는 빈 장이 절반 넘으면 empty, 아니면 빈 장을 뺀 평균(빈 장 점수는 `E`). `P` 응답에 `BASELINE: set/none`.
+  - PC: `capture.py --baseline / --clear-baseline / --diff`. 메모리: 플래시 73%, 전역 RAM 206,800B(78%, +2.4KB). 시그니처에 쓰는 타입(Roi, Label)은 `trap_types.h`에 둠(Arduino 자동 프로토타입이 .ino 안 타입보다 먼저 들어감).
+  - 실측(실내 조명, 문 없는 철망 트랩): 빈 트랩 연속 6회 모두 empty(바뀐 칸 0, 최대차 2~18). **바깥(철망 너머) 물체가 조금만 움직여도 117칸 변화 → empty 실패** → 기준 재저장 필요. 해결 후보: 바닥 영역만 비교하는 마스크(문 단 최종 트랩에서 정함), 적외선 조명, 시야 면 가림. 휴대폰(생쥐)을 가까이 넣었을 때: 화면 절반을 가려 766칸 변화·밝기보정 −45 → 평균 보정이 큰 검은 물체에 끌려간 결함 → **밝기보정을 칸 차이의 중앙값으로 변경**(재측정 시 보정 0~7). 휴대폰이 화면 폭 전체를 차지하면 상자가 최대(240)라 가운데 자르기와 같아짐(그때 결과 target 0.941). 작은 물체로 자르기 효과 보드 시험은 아직.
+  - 근거(PC, `pc_infer.py`): 휴대폰 화면 사진을 트랩 안에서 찍으면 전체 화면 추론은 빈 트랩 0.598·생쥐 0.539·참새 0.746(target)로 구분 못 함. 휴대폰 둘레를 넉넉히(128px 이미지의 ~100px) 자르면 생쥐 0.996 / 참새 0.199 / 빈 트랩 0.008로 모두 맞음. 동물만 딱 맞게(~38px, 3배 확대) 자르면 참새 0.945·빈 트랩 0.875로 틀림 → 최소 변 제한의 이유.
+- 최대 이미지 길이 512KiB. checksum은 모든 바이트의 합 mod 2^32이며 CRC가 아니다.
+
+USB 프로토콜:
+
+```text
+PC -> P
+Board -> INIT: initializing camera...\r\n
+Board -> SENSOR_ID: 0x84\r\n  (예시)
+Board -> READY\r\n
+PC -> C
+Board -> CAPTURE: taking JPEG photo...\r\n
+Board -> FRAME <N>\r\n
+Board -> 정확히 N바이트 바이너리 JPEG
+Board -> \nEND <십진수 체크섬>\r\n
+```
+
+사진 바이트에 줄바꿈/FRAME/END 문자열이 있어도 길이 기반으로 읽으므로 문제없다. Arducam Mega GUI와는 프로토콜이 다르므로 이 Python 수신기를 사용한다.
+
+## 7. SDK 내부에서 확인한 점과 남은 한계
+
+`src/Arducam/ArducamCamera.c`를 실제로 읽어 확인했다.
+
+- cameraBegin: 센서 리셋 레지스터 0x07에 0x40 기록 → waitI2cIdle → sensor config 및 버전/주소 설정 사이 여러 번 waitI2cIdle.
+- cameraWaitI2cIdle: `(readReg(0x44) & 0x03) == 0x02`가 될 때까지 **타임아웃 없는 while**.
+- cameraSetCapture: CAP_DONE_MASK(0x04)가 될 때까지 **타임아웃 없는 while**.
+- PC의 30초 타임아웃은 PC만 종료시키며 보드 내부 대기를 중단하지 못한다.
+- SDK begin이 성공을 반환해도 원래는 알 수 없는 sensor ID를 명시적으로 거부하지 않아, 사용자 펌웨어에서 ID 검사를 추가했다. 다만 begin 자체가 멈추면 이 검사까지 도달하지 못한다.
+- `writeAll`에 진행 시간 제한이 있지만, 하위 Serial.write 자체가 블록되는 경우까지 보장하는 하드 타임아웃은 아니다.
+- ID 반복 읽기 성공은 촬영/내부 센서 리셋/모든 전원 조건의 성공을 증명하지 않는다.
+
+## 8. 진단 펌웨어와 사용자 확인 결과
+
+카메라 SDK를 호출하지 않고 SPI.h만 사용한다.
+레지스터 읽기: CS low → 주소 & 0x7F 송신 → dummy 1바이트 → 실제 값 읽기 → CS high.
+
+- ID 레지스터 0x40, 상태 레지스터 0x44.
+- 100kHz와 1MHz에서 각각 5회 읽고 유효한 3MP ID가 반복되는지 확인.
+- 시리얼 모니터 115200을 열면 자동 실행. D를 전송하면 반복.
+- SPI ID 시험은 센서 리셋 쓰기나 촬영을 하지 않는 읽기 전용 시험이다.
+- 사용자가 보고한 값: ID=0x84, STATE=0x22, **양쪽 속도 STABLE_3MP**.
+- 마지막 RESULT는 한 속도 이상 성공하면 출력되므로, RESULT만으로 양쪽 성공을 단정하면 안 된다. 이번에는 사용자가 양쪽 STABLE임을 명시적으로 정정했다.
+
+## 9. 지금까지의 오류 및 해석
+
+1. P 송신 후 INIT 출력 → READY 없음 → PC 타임아웃.
+   USB 수신과 명령 처리는 됐고, 카메라 초기화가 완료되지 않은 상태다. 사진 손상 오류가 아니다.
+2. 한 차례 에이전트가 직접 포트를 열 때 DTR 설정에서 `OSError: [Errno 6] Device not configured`가 났고 그 직후 USB 포트가 목록에서 사라졌다. 사용자 쪽 재연결 원인/전원 원인은 미확정이다. 이를 쇼트로 단정하지 않았다.
+3. 사용자가 진단 대신 capture.py를 재실행해 같은 INIT 타임아웃을 반복한 적이 있다. 진단은 .ino 업로드 후 Arduino 시리얼 모니터에서 실행하며 Python을 사용하지 않는다는 점을 분명히 안내할 것.
+4. Python 첫 줄의 불필요한 숫자 4로 SyntaxError 발생. 제거 완료. 보드 재업로드와 무관한 PC 파일 문제였다.
+5. 원인으로 SPI 속도를 의심했으나 양쪽 STABLE 보고 후 그 가설을 철회했다. 속도 탓으로 재단정하지 말 것.
+
+## 10. 실행과 검증 방법
+
+### 패키지 설치
+
+Spyder가 쓰는 conda 환경에서:
+
+```sh
+python -m pip install -r requirements.txt
+```
+
+### Arduino
+
+Arduino IDE 보드 관리자에서 Arduino Mbed OS Nano Boards를 설치한다.
+스케치 → 라이브러리 포함하기 → .ZIP 라이브러리 추가에서
+`libraries/Arducam_Mega_3.0.0_minimal.zip`을 선택한다. 내부 라이브러리 ZIP은 미리 풀지 않는다.
+사진 시험은 camera_capture.ino 업로드, 진단은 camera_diagnostic.ino 업로드. 동시에 보드에서 실행되는 것은 마지막 업로드된 하나뿐이다.
+
+### Spyder / CLI
+
+사진 시험 시 Arduino 시리얼 모니터·플로터·다른 시리얼 앱을 닫고 spyder_capture.py를 F5로 실행한다.
+PORT=None인 전달본은 목록에서 순번을 선택한다. 성공 시 photos에 새 JPG 저장 후 기본 뷰어로 연다.
+
+```sh
+python capture.py --show
+python capture.py --port /dev/cu.usbmodem14101 --show
+python -m unittest discover -s . -v
+```
+
+### 보드 컴파일 (Mac)
+
+```sh
+"/Applications/Arduino IDE.app/Contents/Resources/app/lib/backend/resources/arduino-cli" compile --fqbn arduino:mbed_nano:nano33ble camera_capture
+"/Applications/Arduino IDE.app/Contents/Resources/app/lib/backend/resources/arduino-cli" compile --fqbn arduino:mbed_nano:nano33ble camera_diagnostic
+```
+
+## 11. Claude의 다음 작업 제안
+
+1. 먼저 포함된 JPEG 4장이 실제 촬영 성공 결과인지, 지금도 READY 타임아웃이 재현되는지 확인한다. 성공했다면 과거 문제를 현재 미해결 장애로 고정하지 않는다.
+2. 재현된다면 camera.begin 내부 단계별 로그와 **보드 측 제한 시간**을 추가해 정확한 대기 위치를 확인한다. 단순히 begin 앞뒤 millis를 비교하면 반환하지 않는 호출을 중단할 수 없다.
+3. 원본 SDK와 변경본을 구분하고, 반복 대기를 제한했을 때 실패를 상위로 실제 전달하도록 설계한다. 타임아웃 후에도 초기화를 계속하고 READY를 출력하는 패치는 피한다.
+4. 리셋 전/후 ID와 상태를 비교하고 실제 카메라 VCC를 부하 상태에서 측정할 필요를 판단한다. 배선, 리셋, 전원, SDK를 가설로 유지하고 증거 없이 하나로 단정하지 않는다.
+5. 정상 촬영이 확인된 다음에만 AI 전처리/모델 배포/보드 간 통신으로 확장한다.
+
+## 12. 공식 참고 자료
+
+- https://github.com/ArduCAM/Arducam_Mega
+- https://docs.arducam.com/Arduino-SPI-camera/MEGA-SPI/MEGA-Quick-Start-Guide/#hardware-connection
+- https://docs.arducam.com/Arduino-SPI-camera/MEGA-SPI/MEGA-SPI-Camera/
+- https://docs.arduino.cc/tutorials/nano-33-ble-sense/cheat-sheet
+
+이 MD는 새로운 클로드 세션에 먼저 읽히고, 같은 폴더의 실제 코드를 함께 제공하면 된다. 보드 업로드나 실제 촬영 성공을 자동 시험 통과와 혼동하지 말 것.
+
+## 13. 포함 JPEG 파일의 실제 검사 목록
+
+(2026-11-26 정리: 아래 4장은 `photos/original_20261120/`으로 옮김.)
+
+| 파일 | 크기 | 디코딩 결과 |
+|---|---:|---|
+| capture_1795166290063483000.jpg | 4540 bytes | JPEG 320×240 |
+| capture_1795166454750047000.jpg | 7464 bytes | JPEG 320×240 |
+| capture_1795166617748306000.jpg | 8156 bytes | JPEG 320×240 |
+| capture_1795166663323531000.jpg | 3584 bytes | JPEG 320×240 |

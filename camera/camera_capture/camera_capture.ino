@@ -1,0 +1,628 @@
+#include <SPI.h>
+// TFLite Micro first: Arducam's ArducamCamera.h does "#define Bool char", which breaks flatbuffers.
+#include <Chirale_TensorFlowLite.h>
+#include "tensorflow/lite/micro/micro_mutable_op_resolver.h"
+#include "tensorflow/lite/micro/micro_interpreter.h"
+#include "tensorflow/lite/schema/schema_generated.h"
+#include "model_data.h"  // runs/a025-128-kd-01, deploy export: no Rescaling, 1 gray channel (classes: target_rodent, non_target)
+#include <ArduinoBLE.h>
+#include <Arducam_Mega.h>
+#include "camera_guard.h"
+#include "trap_types.h"
+#include "FlashIAP.h"  // baseline thumbnail survives power-off
+
+// Nano 33 BLE: SCK=D13, MISO=D12, MOSI=D11, CS=D10.
+// Camera VCC=3.3V, GND=GND. Test in a well-lit room first.
+const int CAMERA_CS = 10;
+Arducam_Mega camera(CAMERA_CS);
+bool cameraReady = false;
+CAM_IMAGE_MODE lastMode = CAM_IMAGE_MODE_NONE;
+CAM_IMAGE_PIX_FMT lastFormat = CAM_IMAGE_PIX_FMT_NONE;
+const uint32_t FIFO_SPI_HZ = 4000000;  // FIFO reads only; registers stay at 1 MHz.
+
+// TFLite Micro. Arena size from measurement (see RESULT's last field).
+constexpr int kTensorArenaSize = 128 * 1024;  // hardware: 125,556 B used (1-channel deploy model)
+alignas(16) static uint8_t tensorArena[kTensorArenaSize];
+const tflite::Model* model = nullptr;
+tflite::MicroInterpreter* interpreter = nullptr;
+
+bool initializeCamera() {
+  if (cameraReady) return true;
+  Serial.println("INIT: initializing camera...");
+  Serial.flush();
+  // Reinitialize after Arduino startup; the SDK also calls SPI.begin()
+  // from its global constructor. Use an explicit conservative SPI mode.
+  SPI.begin();
+  pinMode(CAMERA_CS, OUTPUT);
+  digitalWrite(CAMERA_CS, HIGH);
+  camera.getCameraInstance()->lowPowerMode = 0;
+  camera_guard::forgetSettings(camera.getCameraInstance());
+  lastMode = CAM_IMAGE_MODE_NONE;
+  lastFormat = CAM_IMAGE_PIX_FMT_NONE;
+  camera_guard::start("init");
+  SPI.beginTransaction(SPISettings(1000000, MSBFIRST, SPI_MODE0));
+  CamStatus status = camera.begin();
+  SPI.endTransaction();
+  if (camera_guard::failed()) {
+    camera_guard::report();
+    return false;
+  }
+  if (status != CAM_ERR_SUCCESS) {
+    Serial.println("ERROR: camera initialization failed");
+    return false;
+  }
+  // SDK 3.0.0 may return SUCCESS even for an unknown sensor ID.
+  uint8_t sensorId = camera.getCameraInstance()->cameraId;
+  Serial.print("SENSOR_ID: 0x");
+  Serial.println(sensorId, HEX);
+  if (sensorId != SENSOR_3MP && sensorId != SENSOR_3MP_1
+      && sensorId != SENSOR_3MP_2) {
+    Serial.println("ERROR: expected Mega 3MP camera; check model, SPI and power");
+    return false;
+  }
+  delay(1000);
+  cameraReady = true;
+  return true;
+}
+
+bool writeAll(const uint8_t* data, size_t length) {
+  size_t sent = 0;
+  unsigned long lastProgress = millis();
+  while (sent < length) {
+    if (!Serial || millis() - lastProgress > 5000UL) return false;
+    size_t count = Serial.write(data + sent, length - sent);
+    if (count > 0) {
+      sent += count;
+      lastProgress = millis();
+    }
+  }
+  return true;
+}
+
+// Same burst protocol as the SDK's readBuff, but one block transfer instead of
+// one SPI.transfer() call per byte (the SDK's Arduino port has no block path).
+const uint8_t BURST_FIFO_READ = 0x3C;
+
+bool readFifo(uint8_t* data, size_t length) {
+  ArducamCamera* cam = camera.getCameraInstance();
+  if (length > cam->receivedLength) return false;
+  memset(data, 0, length);
+  SPI.beginTransaction(SPISettings(FIFO_SPI_HZ, MSBFIRST, SPI_MODE0));
+  digitalWrite(CAMERA_CS, LOW);
+  SPI.transfer(BURST_FIFO_READ);
+  if (cam->burstFirstFlag == 0) {
+    cam->burstFirstFlag = 1;
+    SPI.transfer(0x00);
+  }
+  SPI.transfer(data, length);
+  digitalWrite(CAMERA_CS, HIGH);
+  SPI.endTransaction();
+  cam->receivedLength -= length;
+  return true;
+}
+
+// Returns the FIFO length, or 0 after reporting an error.
+uint32_t takePhoto(CAM_IMAGE_MODE mode, CAM_IMAGE_PIX_FMT format) {
+  Serial.println("CAPTURE: taking photo...");
+  Serial.flush();
+  camera_guard::start("capture");
+  SPI.beginTransaction(SPISettings(1000000, MSBFIRST, SPI_MODE0));
+  CamStatus status = camera.takePicture(mode, format);
+  // Resolution and format changes can take effect one frame late (seen on
+  // hardware), so discard the first frame after a switch.
+  if ((mode != lastMode || format != lastFormat) && status == CAM_ERR_SUCCESS
+      && !camera_guard::failed()) {
+    status = camera.takePicture(mode, format);
+  }
+  SPI.endTransaction();
+  lastMode = mode;
+  lastFormat = format;
+  if (camera_guard::failed()) {
+    cameraReady = false;
+    camera_guard::report();
+    return 0;
+  }
+  if (status != CAM_ERR_SUCCESS) {
+    Serial.println("ERROR: capture failed");
+    return 0;
+  }
+  uint32_t length = camera.getTotalLength();
+  if (length == 0 || length > 512UL * 1024UL) {
+    Serial.println("ERROR: invalid image size; check wiring and power");
+    return 0;
+  }
+  return length;
+}
+
+// Frame protocol: "FRAME <n>", exactly n bytes, then "\nEND <byte sum>".
+void endFrame(uint32_t checksum) {
+  Serial.print("\nEND ");
+  Serial.println(checksum);
+  Serial.flush();
+}
+
+// 'C': QVGA JPEG for viewing/datasets, streamed as-is.
+void sendJpeg() {
+  uint32_t length = takePhoto(CAM_IMAGE_MODE_QVGA, CAM_IMAGE_PIX_FMT_JPG);
+  if (length == 0) return;
+  Serial.print("FRAME ");
+  Serial.println(length);
+  uint8_t buffer[128];
+  uint32_t checksum = 0;
+  while (length > 0) {
+    size_t count = length > sizeof(buffer) ? sizeof(buffer) : length;
+    if (!readFifo(buffer, count)) {
+      Serial.println("\nERROR: camera data read failed");
+      return;
+    }
+    for (size_t i = 0; i < count; ++i) checksum += buffer[i];
+    if (!writeAll(buffer, count)) return;
+    length -= count;
+  }
+  endFrame(checksum);
+}
+
+// Model input: a square region of a QVGA RGB565 frame (default: center 240x240), box-averaged to
+// 128x128 in 8-bit RGB, then Pillow "L" luma -> 128x128 8-bit gray. Must match common.py load_image.
+const uint16_t SRC_W = 320, SRC_H = 240, CROP = 240, CROP_X = (SRC_W - CROP) / 2;
+const uint16_t OUT = 128;
+const uint32_t IMAGE_BYTES = OUT * OUT;
+// The gray image is captured straight into the model's 1-channel input tensor (no separate buffer).
+uint8_t* modelImage = nullptr;
+bool initializeModel();
+static uint8_t frameRow[SRC_W * 2];  // one RGB565 row; frames are streamed, never stored whole
+
+const Roi CENTER_ROI = {CROP_X, 0, CROP, -1, 0, 0};
+
+bool startRgbFrame() {
+  uint32_t length = takePhoto(CAM_IMAGE_MODE_QVGA, CAM_IMAGE_PIX_FMT_RGB565);
+  if (length == 0) return false;
+  if (length != (uint32_t)SRC_W * SRC_H * 2) {
+    Serial.println("ERROR: unexpected RGB565 frame size");
+    return false;
+  }
+  return true;
+}
+
+bool readRow() {
+  if (readFifo(frameRow, sizeof(frameRow))) return true;
+  Serial.println("ERROR: camera data read failed");
+  return false;
+}
+
+bool captureModelInput(const Roi& roi) {
+  if (!initializeModel() || !startRgbFrame()) return false;
+  uint16_t sum[OUT][3] = {};
+  uint8_t count[OUT] = {};
+  uint16_t outY = 0;
+  const uint16_t side = roi.side;
+  for (uint16_t y = 0; y < SRC_H; ++y) {
+    if (!readRow()) return false;
+    if (y < roi.y || y >= roi.y + side) continue;
+    for (uint16_t x = 0; x < side; ++x) {
+      const uint8_t* p = frameRow + (roi.x + x) * 2;
+      uint16_t v = (p[0] << 8) | p[1];
+      uint8_t r = v >> 11, g = (v >> 5) & 0x3F, b = v & 0x1F;
+      uint8_t ox = x * OUT / side;
+      sum[ox][0] += (r << 3) | (r >> 2);  // expand to 8-bit like a decoded photo
+      sum[ox][1] += (g << 2) | (g >> 4);
+      sum[ox][2] += (b << 3) | (b >> 2);
+      ++count[ox];
+    }
+    uint16_t sy = y - roi.y;
+    if ((sy + 1) * OUT / side == sy * OUT / side) continue;  // output row not complete
+    for (uint8_t ox = 0; ox < OUT; ++ox) {
+      uint8_t n = count[ox];
+      uint32_t R = (sum[ox][0] + n / 2) / n, G = (sum[ox][1] + n / 2) / n, B = (sum[ox][2] + n / 2) / n;
+      modelImage[outY * OUT + ox] = (R * 19595 + G * 38470 + B * 7471 + 32768) >> 16;
+      sum[ox][0] = sum[ox][1] = sum[ox][2] = count[ox] = 0;
+    }
+    ++outY;
+  }
+  return outY == OUT;
+}
+
+// ---- Empty-trap check and auto crop (ROADMAP 4-4) ----
+// A 40x30 gray thumbnail of the whole QVGA frame (8x8 pixel cells) is compared with a baseline thumbnail
+// of the empty trap. Cells that changed (after removing the overall brightness change) and have a changed
+// neighbour mark "something is here"; the model then sees a square crop around them instead of the
+// whole scene. Needs the camera fixed to the trap; re-run 'B' after moving it.
+const uint8_t CELL = 8, TW = SRC_W / CELL, TH = SRC_H / CELL;
+const uint16_t THUMB_BYTES = TW * TH;
+const uint8_t CELL_DIFF = 20;     // cell changed if |difference - offset| > this (0..255). Tune with 'D'.
+const uint8_t MIN_CELLS = 3;      // fewer changed cells -> empty
+const uint8_t ROI_MARGIN = 3;     // cells added on each side of the changed box
+const uint16_t MIN_ROI = 160;     // crop side limits in QVGA pixels; >= 128 so the crop is never upscaled
+const uint16_t MAX_ROI = SRC_H;   // (PC test 11-26: tight crops upscaled 3x misclassified)
+const uint32_t BASELINE_MAGIC = 0x52544231;  // "RTB1"
+
+uint8_t thumb[THUMB_BYTES];
+struct BaselineRecord {
+  uint32_t magic;
+  uint8_t thumb[THUMB_BYTES];
+  uint32_t check;
+};
+BaselineRecord baseline;
+bool baselineReady = false;
+
+uint32_t thumbCheck(const uint8_t* t) {
+  uint32_t s = BASELINE_MAGIC;
+  for (uint16_t i = 0; i < THUMB_BYTES; ++i) s = s * 31 + t[i];
+  return s;
+}
+
+bool captureThumb() {
+  if (!startRgbFrame()) return false;
+  uint16_t acc[TW] = {};  // 64 pixels x 255 fits in 16 bits
+  for (uint16_t y = 0; y < SRC_H; ++y) {
+    if (!readRow()) return false;
+    for (uint16_t x = 0; x < SRC_W; ++x) {
+      const uint8_t* p = frameRow + x * 2;
+      uint16_t v = (p[0] << 8) | p[1];
+      uint32_t r = v >> 11, g = (v >> 5) & 0x3F, b = v & 0x1F;
+      r = (r << 3) | (r >> 2); g = (g << 2) | (g >> 4); b = (b << 3) | (b >> 2);
+      acc[x / CELL] += (r * 19595 + g * 38470 + b * 7471 + 32768) >> 16;
+    }
+    if ((y + 1) % CELL) continue;
+    for (uint8_t cx = 0; cx < TW; ++cx) {
+      thumb[(y / CELL) * TW + cx] = (acc[cx] + CELL * CELL / 2) / (CELL * CELL);
+      acc[cx] = 0;
+    }
+  }
+  return true;
+}
+
+// Fills roi; returns true when something differs from the baseline.
+bool findChange(Roi& roi) {
+  roi = CENTER_ROI;
+  // Brightness offset = MEDIAN cell difference, not the mean: a large dark object (e.g. a phone
+  // covering half the view) drags the mean and would mark every cell changed (seen 11-26: mean -45).
+  {
+    uint16_t hist[511] = {};  // difference -255..255
+    for (uint16_t i = 0; i < THUMB_BYTES; ++i) ++hist[(int)thumb[i] - (int)baseline.thumb[i] + 255];
+    uint16_t seen = 0;
+    int d = 0;
+    while (d < 510 && (seen += hist[d]) <= THUMB_BYTES / 2) ++d;
+    roi.offset = d - 255;
+  }
+  uint8_t bits[(THUMB_BYTES + 7) / 8] = {};
+  for (uint16_t i = 0; i < THUMB_BYTES; ++i) {
+    int d = abs((int)thumb[i] - (int)baseline.thumb[i] - roi.offset);
+    if (d > roi.maxDiff) roi.maxDiff = d > 255 ? 255 : d;
+    if (d > CELL_DIFF) bits[i >> 3] |= 1 << (i & 7);
+  }
+  auto on = [&](int cx, int cy) -> bool {
+    if (cx < 0 || cy < 0 || cx >= TW || cy >= TH) return false;
+    uint16_t i = cy * TW + cx;
+    return (bits[i >> 3] >> (i & 7)) & 1;
+  };
+  int x0 = TW, y0 = TH, x1 = -1, y1 = -1;
+  roi.changed = 0;
+  for (int cy = 0; cy < TH; ++cy) {
+    for (int cx = 0; cx < TW; ++cx) {
+      // Isolated cells are usually noise; keep cells with a changed 4-neighbour.
+      if (!on(cx, cy) || !(on(cx - 1, cy) || on(cx + 1, cy) || on(cx, cy - 1) || on(cx, cy + 1))) continue;
+      ++roi.changed;
+      if (cx < x0) x0 = cx;
+      if (cx > x1) x1 = cx;
+      if (cy < y0) y0 = cy;
+      if (cy > y1) y1 = cy;
+    }
+  }
+  if (roi.changed < MIN_CELLS) return false;
+  int px0 = max(0, x0 - ROI_MARGIN) * CELL, px1 = min((int)TW, x1 + 1 + ROI_MARGIN) * CELL;
+  int py0 = max(0, y0 - ROI_MARGIN) * CELL, py1 = min((int)TH, y1 + 1 + ROI_MARGIN) * CELL;
+  int side = max(px1 - px0, py1 - py0);
+  side = constrain(side, (int)MIN_ROI, (int)MAX_ROI);
+  int x = constrain((px0 + px1) / 2 - side / 2, 0, (int)SRC_W - side);
+  int y = constrain((py0 + py1) / 2 - side / 2, 0, (int)SRC_H - side);
+  roi.x = x; roi.y = y; roi.side = side;
+  return true;
+}
+
+// Baseline persists in the last flash sector (sketch uses ~72%, so it is free).
+mbed::FlashIAP flashIap;
+
+uint32_t baselineAddress() {
+  uint32_t end = flashIap.get_flash_start() + flashIap.get_flash_size();
+  return end - flashIap.get_sector_size(end - 1);
+}
+
+void loadBaseline() {
+  if (flashIap.init() != 0) return;
+  flashIap.read(&baseline, baselineAddress(), sizeof(baseline));
+  flashIap.deinit();
+  baselineReady = baseline.magic == BASELINE_MAGIC && baseline.check == thumbCheck(baseline.thumb);
+}
+
+bool writeBaseline(bool clear) {
+  if (flashIap.init() != 0) return false;
+  uint32_t address = baselineAddress();
+  int error = flashIap.erase(address, flashIap.get_sector_size(address));
+  if (!error && !clear) error = flashIap.program(&baseline, address, sizeof(baseline));
+  flashIap.deinit();
+  return error == 0;
+}
+
+void printRoi(const Roi& roi) {
+  if (!Serial) return;
+  if (roi.changed < 0) { Serial.println("ROI off (no baseline; 'B' to set)"); return; }
+  Serial.print("ROI ");
+  Serial.print(roi.x); Serial.print(' ');
+  Serial.print(roi.y); Serial.print(' ');
+  Serial.print(roi.side); Serial.print(' ');
+  Serial.print(roi.changed); Serial.print(' ');
+  Serial.print(roi.maxDiff); Serial.print(' ');
+  Serial.println(roi.offset);
+}
+
+// 'B': store the current (empty-trap) thumbnail as the baseline, in RAM and flash.
+void setBaseline() {
+  if (!captureThumb()) return;
+  baseline.magic = BASELINE_MAGIC;
+  memcpy(baseline.thumb, thumb, THUMB_BYTES);
+  baseline.check = thumbCheck(baseline.thumb);
+  baselineReady = true;
+  long sum = 0;
+  for (uint16_t i = 0; i < THUMB_BYTES; ++i) sum += thumb[i];
+  Serial.print(writeBaseline(false) ? "BASELINE saved" : "BASELINE set (flash write failed; RAM only)");
+  Serial.print(" mean ");
+  Serial.println(sum / THUMB_BYTES);
+}
+
+// 'X': forget the baseline (back to center crop, no empty check).
+void clearBaseline() {
+  baselineReady = false;
+  Serial.println(writeBaseline(true) ? "BASELINE cleared" : "BASELINE cleared (flash erase failed)");
+}
+
+// 'D': diagnostics for tuning. Sends the 40x30 thumbnail as a frame, then the ROI line.
+void sendDiff() {
+  if (!captureThumb()) return;
+  Roi roi = CENTER_ROI;
+  if (baselineReady) findChange(roi);
+  Serial.print("FRAME ");
+  Serial.println(THUMB_BYTES);
+  uint32_t checksum = 0;
+  for (uint16_t i = 0; i < THUMB_BYTES; ++i) checksum += thumb[i];
+  if (!writeAll(thumb, THUMB_BYTES)) return;
+  endFrame(checksum);
+  printRoi(roi);
+}
+
+bool sendModelImage() {
+  Serial.print("FRAME ");
+  Serial.println(IMAGE_BYTES);
+  uint32_t checksum = 0;
+  for (uint32_t i = 0; i < IMAGE_BYTES; ++i) checksum += modelImage[i];
+  if (!writeAll(modelImage, IMAGE_BYTES)) return false;
+  endFrame(checksum);
+  return true;
+}
+
+// 'R': send the model input image (center crop, as in training).
+void sendModelInput() {
+  if (captureModelInput(CENTER_ROI)) sendModelImage();
+}
+
+// 'I': capture, send the gray image, run the INT8 model, then print "RESULT <label> <target> <non_target> <ms> <arena> <input sum>".
+// Scores are dequantized softmax outputs. The board only reports; it never actuates here.
+bool modelReady = false;
+
+bool initializeModel() {
+  if (modelReady) return true;
+  model = tflite::GetModel(g_trap_model);
+  if (model->version() != TFLITE_SCHEMA_VERSION) {
+    Serial.println("ERROR: model schema version mismatch");
+    return false;
+  }
+  static tflite::MicroMutableOpResolver<5> resolver;
+  resolver.AddConv2D(); resolver.AddDepthwiseConv2D();
+  resolver.AddMean(); resolver.AddFullyConnected(); resolver.AddSoftmax();
+  static tflite::MicroInterpreter staticInterpreter(model, resolver, tensorArena, kTensorArenaSize);
+  interpreter = &staticInterpreter;
+  if (interpreter->AllocateTensors() != kTfLiteOk) {
+    Serial.println("ERROR: AllocateTensors failed (tensor arena too small?)");
+    return false;
+  }
+  TfLiteTensor* input = interpreter->input(0);
+  if (input->type != kTfLiteInt8 || input->bytes != IMAGE_BYTES) {
+    Serial.println("ERROR: unexpected model input");
+    return false;
+  }
+  modelImage = input->data.uint8;
+  modelReady = true;
+  return true;
+}
+
+// BLE (ROADMAP 4-3). Peripheral "RatTrap-Nano"; the ESP32 (central) subscribes to Result.
+// Result: 8 bytes little-endian = uint16 seq, uint8 label (0 target_rodent, 1 non_target, 2 empty),
+// uint8 target score (0..255, mean over shots), uint16 total inference ms, uint8 shots, uint8 shots voting target.
+// Writing to Trigger runs a vote: the byte is the number of shots (1..5; 0 or other -> DEFAULT_SHOTS).
+BLEService trapService("b4b64077-bf37-4822-ad6b-775bbddd369f");
+BLECharacteristic resultChar("def84749-e8b0-4a99-9346-7d8c5a387aae", BLERead | BLENotify, 8);
+BLEByteCharacteristic triggerChar("a09c821f-8dab-418e-99b7-1cfcb3621cce", BLEWrite | BLEWriteWithoutResponse);
+bool bleReady = false;
+uint16_t resultSeq = 0;
+const uint8_t DEFAULT_SHOTS = 3, MAX_SHOTS = 5;
+
+void setupBle() {
+  if (!BLE.begin()) return;  // inference still works over USB without BLE
+  BLE.setLocalName("RatTrap-Nano");
+  BLE.setAdvertisedService(trapService);
+  trapService.addCharacteristic(resultChar);
+  trapService.addCharacteristic(triggerChar);
+  BLE.addService(trapService);
+  uint8_t empty[8] = {};
+  resultChar.writeValue(empty, sizeof(empty));
+  BLE.advertise();
+  bleReady = true;
+}
+
+const char* const LABEL_NAMES[] = {"target_rodent", "non_target", "empty"};
+
+void publishResult(Label label, float meanTarget, unsigned long ms, uint8_t shots, uint8_t targetVotes) {
+  if (!bleReady) return;
+  ++resultSeq;
+  uint16_t ms16 = ms > 65535 ? 65535 : ms;
+  uint8_t score = (uint8_t)lrintf(constrain(meanTarget, 0.0f, 1.0f) * 255.0f);
+  uint8_t packet[8] = {(uint8_t)(resultSeq & 0xFF), (uint8_t)(resultSeq >> 8), (uint8_t)label,
+                       score, (uint8_t)(ms16 & 0xFF), (uint8_t)(ms16 >> 8), shots, targetVotes};
+  resultChar.writeValue(packet, sizeof(packet));  // notifies subscribed centrals
+}
+
+// Empty check: with a baseline, take a thumbnail first and pick the crop. Without one, center crop.
+// Returns false on a camera error; empty = nothing differs from the baseline.
+bool chooseRoi(Roi& roi, bool& empty) {
+  roi = CENTER_ROI;
+  empty = false;
+  if (!baselineReady) return true;
+  if (!captureThumb()) return false;
+  empty = !findChange(roi);
+  return true;
+}
+
+// One shot: capture the chosen crop (optionally send the exact gray input first), quantize, invoke.
+// Returns false after printing an error. target = dequantized target_rodent score.
+bool inferOnce(const Roi& roi, bool sendImage, float& target, unsigned long& ms, long& inputSum) {
+  if (!captureModelInput(roi) || (sendImage && !sendModelImage())) return false;
+  TfLiteTensor* input = interpreter->input(0);
+  const float scale = input->params.scale;
+  const int zero = input->params.zero_point;
+  int8_t* q = input->data.int8;
+  // Deploy model (train.deploy_model): no Rescaling layer and 1 gray channel (conv1 folded),
+  // so x = pixel / 127.5 - 1 is quantized in place.
+  inputSum = 0;  // lets the PC confirm the quantized input is identical
+  for (uint32_t i = 0; i < IMAGE_BYTES; ++i) {
+    // lrintf = round half to even, same as numpy rint on the PC (every pixel lands on .5 here).
+    long v = lrintf((modelImage[i] / 127.5f - 1.0f) / scale) + zero;
+    q[i] = v < -128 ? -128 : (v > 127 ? 127 : v);
+    inputSum += q[i];
+  }
+  unsigned long started = millis();
+  if (interpreter->Invoke() != kTfLiteOk) {
+    Serial.println("ERROR: inference failed");
+    return false;
+  }
+  ms = millis() - started;
+  TfLiteTensor* output = interpreter->output(0);
+  target = (output->data.int8[0] - output->params.zero_point) * output->params.scale;
+  return true;
+}
+
+// 'I' (USB): one shot, "ROI ..." line, image, then "RESULT <label> <target> <non_target> <ms> <arena> <input sum>".
+// Diagnostic: the model still runs on an empty trap (center crop) so its score can be compared.
+void runInference(bool sendImage) {
+  Roi roi; bool empty;
+  if (!chooseRoi(roi, empty)) return;
+  printRoi(roi);
+  float target; unsigned long ms; long inputSum;
+  if (!inferOnce(roi, sendImage, target, ms, inputSum)) return;
+  Label label = empty ? LABEL_EMPTY : (target >= 0.5f ? LABEL_TARGET : LABEL_NON_TARGET);
+  publishResult(label, target, ms, 1, label == LABEL_TARGET ? 1 : 0);
+  if (!Serial) return;
+  Serial.print("RESULT ");
+  Serial.print(LABEL_NAMES[label]);
+  Serial.print(' ');
+  Serial.print(target, 4);
+  Serial.print(' ');
+  Serial.print(1.0f - target, 4);
+  Serial.print(' ');
+  Serial.print(ms);
+  Serial.print(' ');
+  Serial.print(interpreter->arena_used_bytes());
+  Serial.print(' ');
+  Serial.println(inputSum);
+  Serial.flush();
+}
+
+// Vote: several consecutive shots, decision on the MEAN target score (>= 0.5 -> target_rodent).
+// Averaging smooths blur/pose outliers; the vote count is reported too.
+// With a baseline, empty shots skip inference; more than half empty -> "empty", otherwise the mean
+// is over the non-empty shots.
+// 'V' (USB) prints "VOTE <label> <mean target> <shots> <target votes> <total ms> <s1> <s2> ..." (E = empty shot).
+void runVote(uint8_t shots) {
+  float scores[MAX_SHOTS], sum = 0;
+  bool emptyShot[MAX_SHOTS];
+  unsigned long totalMs = 0;
+  uint8_t votes = 0, empties = 0;
+  for (uint8_t i = 0; i < shots; ++i) {
+    Roi roi;
+    if (!chooseRoi(roi, emptyShot[i])) return;
+    scores[i] = 0;
+    if (emptyShot[i]) {
+      ++empties;
+    } else {
+      unsigned long ms; long inputSum;
+      if (!inferOnce(roi, false, scores[i], ms, inputSum)) return;
+      sum += scores[i];
+      totalMs += ms;
+      if (scores[i] >= 0.5f) ++votes;
+    }
+    if (bleReady) BLE.poll();  // keep the connection serviced between shots
+  }
+  bool isEmpty = empties * 2 > shots;
+  float mean = isEmpty || empties == shots ? 0 : sum / (shots - empties);
+  Label label = isEmpty ? LABEL_EMPTY : (mean >= 0.5f ? LABEL_TARGET : LABEL_NON_TARGET);
+  publishResult(label, mean, totalMs, shots, votes);
+  if (!Serial) return;
+  Serial.print("VOTE ");
+  Serial.print(LABEL_NAMES[label]);
+  Serial.print(' ');
+  Serial.print(mean, 4);
+  Serial.print(' ');
+  Serial.print(shots);
+  Serial.print(' ');
+  Serial.print(votes);
+  Serial.print(' ');
+  Serial.print(totalMs);
+  for (uint8_t i = 0; i < shots; ++i) {
+    Serial.print(' ');
+    if (emptyShot[i]) Serial.print('E');
+    else Serial.print(scores[i], 4);
+  }
+  Serial.println();
+  Serial.flush();
+}
+
+void setup() {
+  // The SDK's global constructor leaves CS low; deselect until a command arrives.
+  pinMode(CAMERA_CS, OUTPUT);
+  digitalWrite(CAMERA_CS, HIGH);
+  camera_guard::install(camera.getCameraInstance());
+  Serial.begin(115200);
+  // Camera initializes on the first command, so startup messages are not lost.
+  loadBaseline();
+  setupBle();
+}
+
+void loop() {
+  if (bleReady) {
+    BLE.poll();
+    if (triggerChar.written() && initializeCamera()) {
+      uint8_t shots = triggerChar.value();
+      runVote(shots >= 1 && shots <= MAX_SHOTS ? shots : DEFAULT_SHOTS);
+    }
+  }
+  if (!Serial || !Serial.available()) return;
+  char command = Serial.read();
+  if (command == 'p' || command == 'P') {
+    Serial.println(bleReady ? "BLE: advertising as RatTrap-Nano" : "BLE: not started");
+    Serial.println(baselineReady ? "BASELINE: set (empty check + auto crop on)" : "BASELINE: none (center crop)");
+    if (initializeCamera()) Serial.println("READY");
+  } else if (command == 'c' || command == 'C') {
+    if (initializeCamera()) sendJpeg();
+  } else if (command == 'r' || command == 'R') {
+    if (initializeCamera()) sendModelInput();
+  } else if (command == 'i' || command == 'I') {
+    if (initializeCamera()) runInference(true);
+  } else if (command == 'v' || command == 'V') {
+    if (initializeCamera()) runVote(DEFAULT_SHOTS);
+  } else if (command == 'b' || command == 'B') {
+    if (initializeCamera()) setBaseline();
+  } else if (command == 'x' || command == 'X') {
+    clearBaseline();
+  } else if (command == 'd' || command == 'D') {
+    if (initializeCamera()) sendDiff();
+  }
+}
