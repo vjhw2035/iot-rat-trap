@@ -11,6 +11,7 @@
 | [ROADMAP.md](ROADMAP.md) | 전체 작업 목록과 진행 상태 |
 | [METHODS.md](METHODS.md) | 적용한 방식·결정 사항 한눈에 보기 (카메라 처리, 데이터, 전처리, 모델, 경량화, 실험 기록) |
 | [camera/HANDOFF.md](camera/HANDOFF.md) | 펌웨어 명령·BLE 사양·실측값·주의 사항 |
+| [team/](team/) | **팀 공유용(11-27)**: `01_NANO.md` Nano 기능·비고, `02_ESP32.md` 원본 대비 수정 내역·기능·비고, `03_TODO.md` 남은 할 일, `04_NOTICE.md` 담당별 전달사항 |
 | 모델 프로젝트 `README.md` | 학습 파이프라인 사용법 |
 | 모델 프로젝트 `tools/README.md` | 보조 스크립트 설명 |
 | 모델 프로젝트 `handoff/` | 2026-11-23 인수인계 원본(ChatGPT 작업분) |
