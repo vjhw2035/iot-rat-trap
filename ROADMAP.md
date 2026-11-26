@@ -49,7 +49,7 @@
 ## 5. 트랩 제어 (ESP32)
 | 작업 | 소프트웨어 | 상태 |
 |---|---|---|
-| 5-1 BLE로 Nano 결과 수신 | Arduino Nano ESP32(`arduino:esp32:nano_nora`), ArduinoBLE — `esp32/trap_esp32_example/nano_link.*` | 🔶 (11-26) 모듈·예제 작성, 컴파일 확인. 실보드 연결 시험 전. ESP32 담당 안내: `esp32/ESP32_INTERFACE.md` |
+| 5-1 BLE로 Nano 결과 수신 | Arduino Nano ESP32(`arduino:esp32:nano_nora`), ArduinoBLE — `esp32/trap_esp32_example/nano_link.*` | ✅ (11-26) 실보드 확인: ESP32가 Nano 찾아 연결, 3장 투표 결과 13.5~13.7s, `b` 기준 저장 2.9s → 이후 빈 트랩 empty 3.8~4.4s. 미확인: Nano 재시작 후 자동 재연결. ESP32 담당 안내: `esp32/ESP32_INTERFACE.md` |
 | 5-2 결과에 따라 LED 등으로 유지/풀어주기 동작 흉내 | 위와 같음 | 🔶 예제에 RGB LED·문 동작 자리(stub) |
 | 5-3 `target_rodent`면 유지, 아니면 문 열어 풀어주기 | 서보·솔레노이드 등 구동 코드 | 🕒 구동 장치 미정 |
 | 5-4 빈 트랩 기준 재설정 중계: 휴대폰/Pi 대시보드 "기준 재설정" → ESP32가 Nano Trigger에 `0xB0` | ESP32 코드만(Nano는 이미 지원) | ⬜ 아래 메모 |
