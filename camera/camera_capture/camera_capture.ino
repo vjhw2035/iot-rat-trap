@@ -356,24 +356,72 @@ void printRoi(const Roi& roi) {
   Serial.println(roi.offset);
 }
 
-// 'B': store the current (empty-trap) thumbnail as the baseline, in RAM and flash.
-void setBaseline() {
-  if (!captureThumb()) return;
+void adoptThumbAsBaseline() {
   baseline.magic = BASELINE_MAGIC;
   memcpy(baseline.thumb, thumb, THUMB_BYTES);
   baseline.check = thumbCheck(baseline.thumb);
   baselineReady = true;
-  long sum = 0;
-  for (uint16_t i = 0; i < THUMB_BYTES; ++i) sum += thumb[i];
-  Serial.print(writeBaseline(false) ? "BASELINE saved" : "BASELINE set (flash write failed; RAM only)");
-  Serial.print(" mean ");
-  Serial.println(sum / THUMB_BYTES);
 }
 
-// 'X': forget the baseline (back to center crop, no empty check).
+// 'B' (USB) / Trigger 0xB0 (BLE): store the current (empty-trap) thumbnail as the baseline, in RAM and flash.
+// Returns the thumbnail mean brightness (0..255), or -1 on a camera error.
+int setBaseline() {
+  if (!captureThumb()) return -1;
+  adoptThumbAsBaseline();
+  long sum = 0;
+  for (uint16_t i = 0; i < THUMB_BYTES; ++i) sum += thumb[i];
+  bool saved = writeBaseline(false);
+  if (Serial) {
+    Serial.print(saved ? "BASELINE saved" : "BASELINE set (flash write failed; RAM only)");
+    Serial.print(" mean ");
+    Serial.println(sum / THUMB_BYTES);
+  }
+  return sum / THUMB_BYTES;
+}
+
+// 'X' (USB) / Trigger 0xBF (BLE): forget the baseline (back to center crop, no empty check).
 void clearBaseline() {
   baselineReady = false;
-  Serial.println(writeBaseline(true) ? "BASELINE cleared" : "BASELINE cleared (flash erase failed)");
+  bool erased = writeBaseline(true);
+  if (Serial) Serial.println(erased ? "BASELINE cleared" : "BASELINE cleared (flash erase failed)");
+}
+
+// Idle refresh (option 2): while nothing is happening, re-take the thumbnail every REFRESH_MS and adopt it
+// when it still counts as empty. This follows slow changes (daylight, exposure) so they never build up past
+// the cell threshold. A sudden change (moved trap, moved object outside, an animal) is NOT absorbed:
+// that needs 'B' / Trigger 0xB0. RAM copy every time; flash every FLASH_EVERY refreshes (flash wear).
+const unsigned long REFRESH_MS = 10UL * 60UL * 1000UL;
+const uint8_t FLASH_EVERY = 6;  // ~1 hour; 10k erase cycles -> > 1 year
+unsigned long lastActivity = 0;
+uint8_t refreshesSinceFlash = 0;
+uint16_t refreshAdopted = 0, refreshKept = 0;
+
+// Returns true when the baseline was updated.
+bool refreshBaseline() {
+  if (!baselineReady || !captureThumb()) return false;
+  Roi roi;
+  bool changed = findChange(roi);
+  if (!changed) {
+    adoptThumbAsBaseline();
+    ++refreshAdopted;
+    if (++refreshesSinceFlash >= FLASH_EVERY) {
+      refreshesSinceFlash = 0;
+      writeBaseline(false);
+    }
+  } else {
+    ++refreshKept;
+  }
+  if (Serial) {
+    Serial.print(changed ? "REFRESH kept (change seen) " : "REFRESH updated ");
+    printRoi(roi);
+  }
+  return !changed;
+}
+
+void idleRefresh() {
+  if (!baselineReady || millis() - lastActivity < REFRESH_MS) return;
+  lastActivity = millis();
+  if (initializeCamera()) refreshBaseline();
 }
 
 // 'D': diagnostics for tuning. Sends the 40x30 thumbnail as a frame, then the ROI line.
@@ -436,15 +484,18 @@ bool initializeModel() {
 }
 
 // BLE (ROADMAP 4-3). Peripheral "RatTrap-Nano"; the ESP32 (central) subscribes to Result.
-// Result: 8 bytes little-endian = uint16 seq, uint8 label (0 target_rodent, 1 non_target, 2 empty),
-// uint8 target score (0..255, mean over shots), uint16 total inference ms, uint8 shots, uint8 shots voting target.
+// Result: 8 bytes little-endian = uint16 seq, uint8 label (0 target_rodent, 1 non_target, 2 empty,
+// 3 baseline set, 4 baseline cleared), uint8 score (0..255: mean target score; for 3 = baseline mean brightness),
+// uint16 total inference ms, uint8 shots, uint8 shots voting target.
 // Writing to Trigger runs a vote: the byte is the number of shots (1..5; 0 or other -> DEFAULT_SHOTS).
+// Special Trigger values: 0xB0 = take the baseline now (empty trap!), 0xBF = clear the baseline.
 BLEService trapService("b4b64077-bf37-4822-ad6b-775bbddd369f");
 BLECharacteristic resultChar("def84749-e8b0-4a99-9346-7d8c5a387aae", BLERead | BLENotify, 8);
 BLEByteCharacteristic triggerChar("a09c821f-8dab-418e-99b7-1cfcb3621cce", BLEWrite | BLEWriteWithoutResponse);
 bool bleReady = false;
 uint16_t resultSeq = 0;
 const uint8_t DEFAULT_SHOTS = 3, MAX_SHOTS = 5;
+const uint8_t TRIGGER_SET_BASELINE = 0xB0, TRIGGER_CLEAR_BASELINE = 0xBF;
 
 void setupBle() {
   if (!BLE.begin()) return;  // inference still works over USB without BLE
@@ -459,7 +510,7 @@ void setupBle() {
   bleReady = true;
 }
 
-const char* const LABEL_NAMES[] = {"target_rodent", "non_target", "empty"};
+const char* const LABEL_NAMES[] = {"target_rodent", "non_target", "empty", "baseline_set", "baseline_cleared"};
 
 void publishResult(Label label, float meanTarget, unsigned long ms, uint8_t shots, uint8_t targetVotes) {
   if (!bleReady) return;
@@ -596,19 +647,46 @@ void setup() {
   setupBle();
 }
 
+void handleTrigger(uint8_t value) {
+  if (value == TRIGGER_CLEAR_BASELINE) {
+    clearBaseline();
+    publishResult(LABEL_BASELINE_CLEARED, 0, 0, 0, 0);
+    return;
+  }
+  if (!initializeCamera()) return;
+  if (value == TRIGGER_SET_BASELINE) {
+    int mean = setBaseline();
+    if (mean >= 0) publishResult(LABEL_BASELINE_SET, mean / 255.0f, 0, 0, 0);
+    return;
+  }
+  runVote(value >= 1 && value <= MAX_SHOTS ? value : DEFAULT_SHOTS);
+}
+
 void loop() {
   if (bleReady) {
     BLE.poll();
-    if (triggerChar.written() && initializeCamera()) {
-      uint8_t shots = triggerChar.value();
-      runVote(shots >= 1 && shots <= MAX_SHOTS ? shots : DEFAULT_SHOTS);
+    if (triggerChar.written()) {
+      handleTrigger(triggerChar.value());
+      lastActivity = millis();
     }
   }
-  if (!Serial || !Serial.available()) return;
+  if (!Serial || !Serial.available()) {
+    idleRefresh();
+    return;
+  }
   char command = Serial.read();
+  lastActivity = millis();
   if (command == 'p' || command == 'P') {
     Serial.println(bleReady ? "BLE: advertising as RatTrap-Nano" : "BLE: not started");
-    Serial.println(baselineReady ? "BASELINE: set (empty check + auto crop on)" : "BASELINE: none (center crop)");
+    if (baselineReady) {
+      Serial.print("BASELINE: set (empty check + auto crop on), idle refresh ");
+      Serial.print(refreshAdopted);
+      Serial.print(" updated / ");
+      Serial.print(refreshKept);
+      Serial.println(" kept");
+    } else {
+      Serial.println("BASELINE: none (center crop)");
+    }
     if (initializeCamera()) Serial.println("READY");
   } else if (command == 'c' || command == 'C') {
     if (initializeCamera()) sendJpeg();
@@ -624,5 +702,8 @@ void loop() {
     clearBaseline();
   } else if (command == 'd' || command == 'D') {
     if (initializeCamera()) sendDiff();
+  } else if (command == 'f' || command == 'F') {  // run the idle refresh now (testing)
+    if (!baselineReady) Serial.println("REFRESH skipped (no baseline)");
+    else if (initializeCamera()) refreshBaseline();
   }
 }

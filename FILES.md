@@ -35,8 +35,8 @@
 |---|---|
 | `capture.py` | USB로 촬영·저장. 기본 JPEG, `--gray` 모델 입력 흑백, `--infer` 보드 추론 결과까지, `--baseline`/`--clear-baseline`/`--diff` 빈 트랩 기준. `--port` 생략 시 Arduino 포트 자동 선택 |
 | `pc_infer.py` | 보드 모델(`model_data.cpp`)을 PC에서 실행, `--crop`으로 영역 잘라 시험 (맥: TF 2.16.2 venv) |
-| `run_ble_test.command` | 맥: 터미널 앱에서 BLE 시험 실행(Claude 세션 안에선 블루투스 권한 때문에 강제 종료됨) |
-| `ble_test.py` | ESP32 대신 PC 블루투스로 BLE 결과 받기·촬영 요청 (`py -3.12 ble_test.py [횟수] [장수]`) |
+| `run_ble_test.command` | 맥: 터미널 앱에서 BLE 시험 실행(Claude 세션 안에선 블루투스 권한 때문에 강제 종료됨). 기본 `3 3`, `BLE_ARGS="baseline"` 등으로 인자 변경 |
+| `ble_test.py` | ESP32 대신 PC 블루투스로 BLE 결과 받기·촬영 요청 (`py -3.12 ble_test.py [횟수] [장수]`), `baseline`/`clear`로 빈 트랩 기준 저장·삭제 |
 | `test_capture.py` | `capture.py` 수신 규약 단위 테스트 |
 | `spyder_capture.py` | Spyder에서 F5로 `capture.py` 실행하는 바로가기 |
 | `requirements.txt` | pyserial, Pillow |

@@ -11,4 +11,7 @@ struct Roi {
   int16_t offset;    // mean brightness difference current - baseline
 };
 
-enum Label : uint8_t { LABEL_TARGET = 0, LABEL_NON_TARGET = 1, LABEL_EMPTY = 2 };
+enum Label : uint8_t {
+  LABEL_TARGET = 0, LABEL_NON_TARGET = 1, LABEL_EMPTY = 2,
+  LABEL_BASELINE_SET = 3, LABEL_BASELINE_CLEARED = 4,  // BLE replies to Trigger 0xB0 / 0xBF
+};
