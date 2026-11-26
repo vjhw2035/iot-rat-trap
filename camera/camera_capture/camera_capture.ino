@@ -606,14 +606,14 @@ void setupBle() {
   if (!BLE.begin()) return;  // inference still works over USB without BLE
   BLE.setLocalName("RatTrap-Nano");
   // Battery: the ESP32 hub connects only when it needs an answer (then disconnects and deep-sleeps), so the
-  // Nano mostly advertises. Advertise about every 1 s instead of ArduinoBLE's 100 ms (11-27; was 200 ms): a fifth
-  // of the radio wakeups while idle, about +1 s for the ESP32 to find it (its scan waits up to 6 s).
-  // 1022.5 ms, not a round 1000 ms: hardware 11-27, with exactly 1000 ms the ESP32 (scan interval 50 ms,
-  // window 25 ms) found the Nano 0 times in 7 - the advertisement kept landing in the same off-window phase.
-  // 1022.5 ms is one of Apple's recommended discovery intervals.
+  // Nano mostly advertises. Advertise about every 0.5 s instead of ArduinoBLE's 100 ms (11-27; was 200 ms,
+  // then 1022.5 ms which made one entry 9-12 s): fewer radio wakeups while idle, a little slower to find.
+  // Not a multiple of 50 ms: hardware 11-27, with exactly 1000 ms the ESP32 (scan interval 50 ms, window 25 ms)
+  // found the Nano 0 times in 7 - the advertisement kept landing in the same off-window phase (500 ms would too).
+  // 546.25 ms is one of Apple's recommended discovery intervals.
   // (A 100-200 ms connection interval was tried 11-26 for a
   // permanently connected ESP32; removed because with per-event connections it only slows service discovery.)
-  BLE.setAdvertisingInterval(1636);  // units of 0.625 ms = 1022.5 ms
+  BLE.setAdvertisingInterval(874);  // units of 0.625 ms = 546.25 ms
   BLE.setAdvertisedService(trapService);
   trapService.addCharacteristic(resultChar);
   trapService.addCharacteristic(triggerChar);
