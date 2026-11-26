@@ -12,9 +12,9 @@
 |---|---|---|---|
 | `protocol.h` | 2바이트 명령 `[0x10, 목표 종]`, 2바이트 응답, UUID `54524150-…`, 96×96·animals-90 90종(목표 기본 68 = rat) | 카메라 Nano UUID, Trigger 값(판정 1장, `B0`/`B1`/`BF`), Result label 상수, `kActionEmpty`, **2분류 `kClassTarget`/`kClassNonTarget`/`kClassNone`**. 종 번호·목표 종·96×96·arena 상수 제거 | 카메라 Nano는 2분류 + 빈 트랩 비교 |
 | `ble_client.*` | 연결 → 2바이트 쓰기 → 2바이트 알림 8초 대기 → `deinit(true)` | 연결 → Trigger 1바이트 → Result 8바이트 대기(판정 12초, 기준 10초) → 끊기. `ble_ask(reply)`는 목표 종 인자 없이 2분류 결과(`cls`)를 돌려줌. `ble_baseline()`, `ble_shutdown()` 추가. 한 부팅에서 여러 번 사용 가능 | 원본 8초는 찾기·연결 포함이라 빠듯함(1장 판정 실측 약 6초) |
-| `config.h` | `kBleWaitMs = 8000`, `kConfigWaitMs = 500` | `kBleScanMs`, `kBleVoteWaitMs`, `kBleBaselineWaitMs`, `kRefreshSleepSec`(30분), `kSimulate`, `kBaselineOnPowerOn`, `kInstallDelayMs`. `kConfigWaitMs` 제거 | |
-| `main.cpp` | 타이머 깸 = 재전송만 | 타이머 깸: 보낼 기록 있으면 재전송, 없으면 Nano 기준 갱신(`B1`). 전원 켬/리셋: 15초 뒤 기준 저장(`B0`). 빈 트랩이면 문 그대로(`stay`). 시뮬레이션 루프 | 기준 사진 기능 |
-| `sleep_ctl.cpp` | 재전송 때만 60초 타이머 | 재전송 60초, 아니면 30분 타이머(갱신용) | Nano는 스스로 안 깸 |
+| `config.h` | `kBleWaitMs = 8000`, `kConfigWaitMs = 500` | `kBleScanMs`, `kBleVoteWaitMs`, `kBleBaselineWaitMs`, ~~`kRefreshSleepSec`(30분)~~(11-27 제거), `kSimulate`, `kBaselineOnPowerOn`, `kInstallDelayMs`. `kConfigWaitMs` 제거 | |
+| `main.cpp` | 타이머 깸 = 재전송만 | 타이머 깸: 재전송만(11-27, 원본과 같음 — 이전엔 기록 없으면 `B1`). 전원 켬/리셋: 15초 뒤 기준 저장(`B0`). 빈 트랩이면 문 그대로(`stay`). 시뮬레이션 루프 | 기준 사진 기능 |
+| `sleep_ctl.cpp` | 재전송 때만 60초 타이머 | 원본과 같게 되돌림(11-27): 재전송 60초만. 30분 갱신 타이머는 Nano IMU 이동 감지로 대체 | |
 | `uplink.*` | result: target / other / fail, `species`(animals-90 번호), 보낸 뒤 `trap/v1/config` 0.5초 듣고 `targetClass`를 NVS에 저장 | result에 `empty` 추가, **`species` 대신 `class`**, `targetClass` 수신·저장 제거(업링크 0.5초 단축). 시뮬레이션이고 Wi-Fi 미설정이면 JSON 출력만 | 2분류: 목표는 항상 쥐 |
 | `door.*`, `sensors.cpp` | | 시뮬레이션일 때 가짜 문 스위치·센서 값 | 센서 미연결 상태 시험 |
 | `break_beam.*` | | 변경 없음 | |
@@ -44,7 +44,7 @@
 | 입력 | 동작 |
 |---|---|
 | `e` | 빔 끊김(진입) → Nano 1장 판정 → 문 → 가짜 센서 → 업링크 JSON 출력 |
-| `t` | 30분 타이머 깸 → 보낼 기록 있으면 재전송, 없으면 기준 갱신(B1) |
+| `t` | 타이머 깸 → 보낼 기록 있으면 재전송(11-27부터 기준 갱신 없음) |
 | `b` / `x` | 기준 저장(B0) / 삭제(BF) |
 | `c` | 가짜 문 닫힘 스위치 토글 |
 | `s` | 상태 출력 |
@@ -68,6 +68,10 @@
 - `e` 진입 6/7 정상(판정 7.3~8.7s). 1회는 기준 삭제 직후 진입에서 연결 멈춤 → 26s 뒤 `fail`·문 그대로 → ESP32 자체 재시작(설계대로). 이때 USB 재연결은 없었고, 같은 순서(`x` → `e`)를 다시 해도 재현되지 않음
 - Nano USB 재시작 반복 없음(시험 내내 `0x805a` 유지) → 맥에서의 재시작은 젠더 탓이라는 추정과 맞음
 - 기준 저장 직후에도 진입이 empty가 아님: `D` 진단 117칸 변화. 문 없는 철망 트랩이 방 안을 향해 있어 바깥이 바뀐 것(4-4의 알려진 문제, 바닥 마스크 필요). 허브 동작과는 무관
+
+## 30분 갱신 제거 (11-27)
+
+Nano가 IMU로 트랩 이동을 감지해 기준을 다시 찍으므로, 허브의 30분 타이머 깸(`B1`)을 없앴다. 이제 ESP32는 빔과 업로드 재전송(60초) 때만 깬다(원본과 같음). 시험: `sbett` → 저장·진입 정상, `t`는 "wake on beam only"로 바로 다시 잠. Nano 광고 간격이 1022.5ms로 바뀌어 찾기·연결이 늘어 진입 1회 9~12s.
 
 ## 확인 상태
 

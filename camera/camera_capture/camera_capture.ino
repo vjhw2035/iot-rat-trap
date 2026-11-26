@@ -9,6 +9,7 @@
 #include <Arducam_Mega.h>
 #include "camera_guard.h"
 #include "trap_types.h"
+#include "imu_lsm9ds1.h"
 #include "FlashIAP.h"  // baseline thumbnail survives power-off
 
 // Nano 33 BLE: SCK=D13, MISO=D12, MOSI=D11, CS=D10.
@@ -462,6 +463,70 @@ void idleRefresh() {
   if (initializeCamera()) refreshBaseline();
 }
 
+// Moved-trap re-baseline (11-27, replaces the ESP32's 30-min refresh). While idle the accelerometer is read
+// once a second. A reading more than MOVE_G away from the resting reference means the trap is being moved;
+// once readings stay within STILL_G of each other for SETTLE_MS, the trap is at its new place and the
+// baseline is re-taken. Known risk: a rat that shook the trap and is still in view 30 s later becomes part
+// of the baseline (user decision 11-27: accepted, no extra check). Skipped while an animal is held (last decision target_rodent: a rat shaking the
+// trap must not become the baseline) and when there is no baseline (cleared on purpose).
+const unsigned long IMU_PERIOD_MS = 1000;
+const float MOVE_G = 0.08f;               // ~5 degrees of tilt, or a jolt while carried
+const float STILL_G = 0.04f;              // resting noise between readings measured up to 0.026 g (11-27)
+const unsigned long SETTLE_MS = 30000UL;
+bool imuReady = false, moving = false, holdingTarget = false;
+bool restSet = false;
+float restA[3], lastA[3];
+unsigned long lastImuMs = 0, stillSince = 0;
+uint16_t motionResaves = 0;
+
+float gDistance(const float a[3], const float b[3]) {
+  float dx = a[0] - b[0], dy = a[1] - b[1], dz = a[2] - b[2];
+  return sqrtf(dx * dx + dy * dy + dz * dz);
+}
+
+void watchMotion() {
+  if (!imuReady || millis() - lastImuMs < IMU_PERIOD_MS) return;
+  lastImuMs = millis();
+  float a[3];
+  if (!imu::readAccel(a)) return;
+  float fromLast = gDistance(a, lastA);
+  memcpy(lastA, a, sizeof(a));
+  if (!restSet) { memcpy(restA, a, sizeof(a)); restSet = true; return; }
+  if (!moving) {
+    if (gDistance(a, restA) > MOVE_G) {
+      moving = true;
+      stillSince = millis();
+      if (Serial) Serial.println("MOTION: trap moved");
+    }
+    return;
+  }
+  if (fromLast > STILL_G) { stillSince = millis(); return; }
+  if (millis() - stillSince < SETTLE_MS) return;
+  moving = false;
+  // No resting-tilt check (tried 11-27): the trap is always set down flat, so a real move keeps the tilt too.
+  memcpy(restA, a, sizeof(a));
+  if (holdingTarget || !baselineReady) {
+    if (Serial) Serial.println(holdingTarget ? "MOTION: settled, re-baseline skipped (animal held)"
+                                             : "MOTION: settled, re-baseline skipped (no baseline)");
+    return;
+  }
+  if (initializeCamera() && setBaseline() >= 0) {
+    ++motionResaves;
+    if (Serial) Serial.println("MOTION: settled, baseline re-taken");
+  }
+}
+
+// 'M' (USB): one accelerometer reading and the motion state (tuning).
+void printMotion() {
+  float a[3];
+  if (!imuReady || !imu::readAccel(a)) { Serial.println("IMU: not available"); return; }
+  Serial.print("IMU ");
+  for (uint8_t i = 0; i < 3; ++i) { Serial.print(a[i], 3); Serial.print(' '); }
+  Serial.print(restSet ? gDistance(a, restA) : 0, 3);
+  Serial.print(moving ? " moving" : " resting");
+  Serial.println(holdingTarget ? " holding" : "");
+}
+
 // 'D': diagnostics for tuning. Sends the 40x30 thumbnail as a frame, then the ROI line.
 void sendDiff() {
   if (!captureThumb()) return;
@@ -541,10 +606,14 @@ void setupBle() {
   if (!BLE.begin()) return;  // inference still works over USB without BLE
   BLE.setLocalName("RatTrap-Nano");
   // Battery: the ESP32 hub connects only when it needs an answer (then disconnects and deep-sleeps), so the
-  // Nano mostly advertises. Advertise every 200 ms instead of ArduinoBLE's 100 ms: about half the radio wakeups
-  // while idle, at most +0.2 s for the ESP32 to find it. (A 100-200 ms connection interval was tried 11-26 for a
+  // Nano mostly advertises. Advertise about every 1 s instead of ArduinoBLE's 100 ms (11-27; was 200 ms): a fifth
+  // of the radio wakeups while idle, about +1 s for the ESP32 to find it (its scan waits up to 6 s).
+  // 1022.5 ms, not a round 1000 ms: hardware 11-27, with exactly 1000 ms the ESP32 (scan interval 50 ms,
+  // window 25 ms) found the Nano 0 times in 7 - the advertisement kept landing in the same off-window phase.
+  // 1022.5 ms is one of Apple's recommended discovery intervals.
+  // (A 100-200 ms connection interval was tried 11-26 for a
   // permanently connected ESP32; removed because with per-event connections it only slows service discovery.)
-  BLE.setAdvertisingInterval(320);  // units of 0.625 ms
+  BLE.setAdvertisingInterval(1636);  // units of 0.625 ms = 1022.5 ms
   BLE.setAdvertisedService(trapService);
   trapService.addCharacteristic(resultChar);
   trapService.addCharacteristic(triggerChar);
@@ -559,6 +628,7 @@ const char* const LABEL_NAMES[] = {"target_rodent", "non_target", "empty", "base
                                    "baseline_refreshed"};
 
 void publishResult(Label label, float meanTarget, unsigned long ms, uint8_t shots, uint8_t targetVotes) {
+  if (label <= LABEL_EMPTY) holdingTarget = label == LABEL_TARGET;  // decisions only, not baseline replies
   if (!bleReady) return;
   ++resultSeq;
   uint16_t ms16 = ms > 65535 ? 65535 : ms;
@@ -693,6 +763,7 @@ void setup() {
   Serial.begin(115200);
   // Camera initializes on the first command, so startup messages are not lost.
   loadBaseline();
+  imuReady = imu::begin();
   setupBle();
 }
 
@@ -770,6 +841,7 @@ void loop() {
     flushFlash();
     return;
   }
+  if (!bleReady || !BLE.connected()) watchMotion();
   idleRefresh();
   cameraSleep();         // no-op unless a refresh (or init) just woke it
   flushFlash();
@@ -788,6 +860,9 @@ void handleSerialCommand(char command) {
     } else {
       Serial.println("BASELINE: none (center crop)");
     }
+    Serial.print(imuReady ? "IMU: LSM9DS1, re-baselined after move " : "IMU: not found");
+    if (imuReady) Serial.println(motionResaves);
+    else Serial.println();
     if (initializeCamera()) Serial.println("READY");
   } else if (command == 'c' || command == 'C') {
     if (initializeCamera()) sendJpeg();
@@ -803,6 +878,8 @@ void handleSerialCommand(char command) {
     clearBaseline();
   } else if (command == 'd' || command == 'D') {
     if (initializeCamera()) sendDiff();
+  } else if (command == 'm' || command == 'M') {
+    printMotion();
   } else if (command == 'f' || command == 'F') {  // run the idle refresh now (testing)
     if (!baselineReady) Serial.println("REFRESH skipped (no baseline)");
     else if (initializeCamera()) refreshBaseline();

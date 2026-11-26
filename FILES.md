@@ -21,6 +21,7 @@
 | `camera_capture.ino` | **현재 쓰는 펌웨어.** 촬영(C·R), 추론(I), 여러 장 투표(V), BLE 송신·트리거, 빈 트랩 기준(B·X·D)과 자동 자르기 |
 | `trap_types.h` | 함수 시그니처에 쓰는 타입(Roi, Label) |
 | `camera_guard.h` | 카메라 SDK 무한 대기 방지(타임아웃) |
+| `imu_lsm9ds1.h` | 보드 IMU(LSM9DS1) 가속도 한 번 읽기 — 트랩 이동 감지 재저장용(11-27) |
 | `model_data.cpp`, `model_data.h` | 보드에 들어가는 INT8 모델(`runs/a025-128-kd-01` 배포용 1채널) — 재학습하면 이 두 파일을 교체 |
 
 업로드: arduino-cli `compile -u -p COM6 --fqbn arduino:mbed_nano:nano33ble --libraries <Arducam_Mega 압축 푼 폴더> camera_capture`
