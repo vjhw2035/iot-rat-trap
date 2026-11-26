@@ -14,4 +14,5 @@ struct Roi {
 enum Label : uint8_t {
   LABEL_TARGET = 0, LABEL_NON_TARGET = 1, LABEL_EMPTY = 2,
   LABEL_BASELINE_SET = 3, LABEL_BASELINE_CLEARED = 4,  // BLE replies to Trigger 0xB0 / 0xBF
+  LABEL_BASELINE_REFRESHED = 5,                        // reply to 0xB1 (last byte 1 = adopted)
 };

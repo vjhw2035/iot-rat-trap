@@ -19,6 +19,7 @@ enum class Label : uint8_t {
   Empty = 2,            // nothing differs from the empty-trap baseline (false trigger)
   BaselineSet = 3,      // reply to requestBaseline()
   BaselineCleared = 4,  // reply to clearBaseline()
+  BaselineRefreshed = 5, // reply to requestRefresh(); targetVotes 1 = adopted, 0 = kept (change seen)
   Timeout = 254,        // no reply in time (generated here, not sent by the Nano)
   Unknown = 255,
 };
@@ -53,6 +54,9 @@ class Link {
   bool requestVote(uint8_t shots = 3);   // 1..5 photos, mean score decides; ~5 s per photo
   bool requestBaseline();                // ONLY when the trap is empty and nobody is touching it
   bool clearBaseline();
+  // Re-take the baseline only if the trap still looks empty (follows slow light changes; never absorbs
+  // an animal). Send it periodically while nothing happens, e.g. every 30 min. The Nano never wakes on its own.
+  bool requestRefresh();
 
  private:
   enum class State { Idle, Scanning, Connected };

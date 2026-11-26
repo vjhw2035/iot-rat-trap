@@ -1,7 +1,8 @@
 // Example for the ESP32 side (Arduino Nano ESP32): how to use nano_link with an entry sensor and a door.
 // Merge into the existing ESP32 sketch: copy nano_link.h/.cpp, then move the pieces marked "MERGE".
 //
-// Test without sensors: Serial Monitor 115200, send  v = vote (3 photos), b = baseline, x = clear baseline.
+// Test without sensors: Serial Monitor 115200, send  v = vote (3 photos), b = baseline, x = clear baseline,
+// r = refresh baseline now.
 // Or pull ENTRY_PIN to GND (button) to simulate the entry sensor.
 // Onboard RGB LED: red = target_rodent, green = non_target, blue = empty, white = baseline set,
 // off = not connected to the Nano.
@@ -10,6 +11,9 @@
 const int ENTRY_PIN = D2;                 // MERGE: replace with the real entry sensor read
 const uint8_t VOTE_SHOTS = 3;
 const unsigned long ENTRY_DEBOUNCE_MS = 200;
+// The Nano sleeps until the ESP32 asks for something; ask for a baseline refresh while the trap is quiet.
+const unsigned long REFRESH_EVERY_MS = 30UL * 60UL * 1000UL;
+unsigned long lastNanoRequest = 0;
 
 // Nano ESP32 onboard RGB LED is active LOW.
 void showColor(bool r, bool g, bool b) {
@@ -57,6 +61,9 @@ void onNanoResult(const nano_link::Result& r) {
     case nano_link::Label::BaselineCleared:
       showColor(true, true, true);
       break;
+    case nano_link::Label::BaselineRefreshed:
+      Serial.println(r.targetVotes ? "REFRESH: baseline updated" : "REFRESH: kept (something differs)");
+      break;
     case nano_link::Label::Timeout:
     default:
       Serial.println("WARN: no valid reply from the Nano; decide a safe default (e.g. retry once)");
@@ -93,9 +100,15 @@ void loop() {
   if (entry == LOW && lastEntry == HIGH && millis() - lastEdge > ENTRY_DEBOUNCE_MS) {
     lastEdge = millis();
     if (!nanoLink.requestVote(VOTE_SHOTS)) Serial.println("ENTRY: ignored (Nano not connected or busy)");
-    else Serial.println("ENTRY: vote requested");
+    else { Serial.println("ENTRY: vote requested"); lastNanoRequest = millis(); }
   }
   lastEntry = entry;
+
+  // Periodic baseline refresh while nothing happens (MERGE: skip it while people handle the trap).
+  if (nanoLink.connected() && !nanoLink.busy() && millis() - lastNanoRequest > REFRESH_EVERY_MS) {
+    if (nanoLink.requestRefresh()) Serial.println("REFRESH: requested");
+    lastNanoRequest = millis();
+  }
 
   // Serial test commands.
   if (Serial.available()) {
@@ -104,7 +117,9 @@ void loop() {
     if (c == 'v') ok = nanoLink.requestVote(VOTE_SHOTS);
     else if (c == 'b') ok = nanoLink.requestBaseline();
     else if (c == 'x') ok = nanoLink.clearBaseline();
+    else if (c == 'r') ok = nanoLink.requestRefresh();
     else return;
     Serial.println(ok ? "REQUEST sent" : "REQUEST refused (not connected or busy)");
+    if (ok) lastNanoRequest = millis();
   }
 }

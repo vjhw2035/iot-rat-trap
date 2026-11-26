@@ -19,7 +19,7 @@ bool cameraReady = false;
 CAM_IMAGE_MODE lastMode = CAM_IMAGE_MODE_NONE;
 CAM_IMAGE_PIX_FMT lastFormat = CAM_IMAGE_PIX_FMT_NONE;
 const uint32_t FIFO_SPI_HZ = 4000000;  // FIFO reads only; registers stay at 1 MHz.
-const unsigned long IDLE_POLL_MS = 20;     // loop() sleeps this long when idle (mbed delay lets the CPU sleep)
+const unsigned long IDLE_POLL_MS = 100;    // loop() sleeps this long when idle (mbed delay lets the CPU sleep); adds <=0.1 s latency
 
 // TFLite Micro. Arena size from measurement (see RESULT's last field).
 constexpr int kTensorArenaSize = 128 * 1024;  // hardware: 125,556 B used (1-channel deploy model)
@@ -365,6 +365,10 @@ void loadBaseline() {
   baselineReady = baseline.magic == BASELINE_MAGIC && baseline.check == thumbCheck(baseline.thumb);
 }
 
+// Flash writes are deferred to flushFlash() (after the reply is sent, with BLE paused): see there.
+uint8_t flashPending = 0;  // 0 none, 1 write baseline, 2 erase
+void requestFlash(bool clear) { flashPending = clear ? 2 : 1; }
+
 bool writeBaseline(bool clear) {
   if (flashIap.init() != 0) return false;
   uint32_t address = baselineAddress();
@@ -400,10 +404,10 @@ int setBaseline() {
   adoptThumbAsBaseline();
   long sum = 0;
   for (uint16_t i = 0; i < THUMB_BYTES; ++i) sum += thumb[i];
-  bool saved = writeBaseline(false);
+  requestFlash(false);
   if (Serial) {
-    Serial.print(saved ? "BASELINE saved" : "BASELINE set (flash write failed; RAM only)");
-    Serial.print(" mean ");
+    Serial.print("BASELINE saved mean");
+    Serial.print(' ');
     Serial.println(sum / THUMB_BYTES);
   }
   return sum / THUMB_BYTES;
@@ -412,11 +416,15 @@ int setBaseline() {
 // 'X' (USB) / Trigger 0xBF (BLE): forget the baseline (back to center crop, no empty check).
 void clearBaseline() {
   baselineReady = false;
-  bool erased = writeBaseline(true);
-  if (Serial) Serial.println(erased ? "BASELINE cleared" : "BASELINE cleared (flash erase failed)");
+  requestFlash(true);
+  if (Serial) Serial.println("BASELINE cleared");
 }
 
-// Idle refresh (option 2): while nothing is happening, re-take the thumbnail every REFRESH_MS and adopt it
+// Baseline refresh (option 2). Since 11-26 the Nano only wakes for the ESP32: the ESP32 asks for a refresh
+// with Trigger 0xB1 (e.g. every 30 min while nothing happens). AUTO_REFRESH = true brings back the Nano's own
+// timer (useful without an ESP32).
+const bool AUTO_REFRESH = false;
+// Refresh: re-take the thumbnail and adopt it
 // when it still counts as empty. This follows slow changes (daylight, exposure) so they never build up past
 // the cell threshold. A sudden change (moved trap, moved object outside, an animal) is NOT absorbed:
 // that needs 'B' / Trigger 0xB0. RAM copy every time; flash every FLASH_EVERY refreshes (flash wear).
@@ -436,7 +444,7 @@ bool refreshBaseline() {
     ++refreshAdopted;
     if (++refreshesSinceFlash >= FLASH_EVERY) {
       refreshesSinceFlash = 0;
-      writeBaseline(false);
+      requestFlash(false);
     }
   } else {
     ++refreshKept;
@@ -449,7 +457,7 @@ bool refreshBaseline() {
 }
 
 void idleRefresh() {
-  if (!baselineReady || millis() - lastActivity < REFRESH_MS) return;
+  if (!AUTO_REFRESH || !baselineReady || millis() - lastActivity < REFRESH_MS) return;
   lastActivity = millis();
   if (initializeCamera()) refreshBaseline();
 }
@@ -515,21 +523,25 @@ bool initializeModel() {
 
 // BLE (ROADMAP 4-3). Peripheral "RatTrap-Nano"; the ESP32 (central) subscribes to Result.
 // Result: 8 bytes little-endian = uint16 seq, uint8 label (0 target_rodent, 1 non_target, 2 empty,
-// 3 baseline set, 4 baseline cleared), uint8 score (0..255: mean target score; for 3 = baseline mean brightness),
+// 3 baseline set, 4 baseline cleared, 5 baseline refreshed), uint8 score (0..255: mean target score; for 3 = baseline mean brightness),
 // uint16 total inference ms, uint8 shots, uint8 shots voting target.
 // Writing to Trigger runs a vote: the byte is the number of shots (1..5; 0 or other -> DEFAULT_SHOTS).
-// Special Trigger values: 0xB0 = take the baseline now (empty trap!), 0xBF = clear the baseline.
+// Special Trigger values: 0xB0 = take the baseline now (empty trap!), 0xBF = clear the baseline,
+// 0xB1 = refresh the baseline if the view still counts as empty (reply label 5, last byte 1 = adopted, 0 = kept).
 BLEService trapService("b4b64077-bf37-4822-ad6b-775bbddd369f");
 BLECharacteristic resultChar("def84749-e8b0-4a99-9346-7d8c5a387aae", BLERead | BLENotify, 8);
 BLEByteCharacteristic triggerChar("a09c821f-8dab-418e-99b7-1cfcb3621cce", BLEWrite | BLEWriteWithoutResponse);
 bool bleReady = false;
 uint16_t resultSeq = 0;
 const uint8_t DEFAULT_SHOTS = 3, MAX_SHOTS = 5;
-const uint8_t TRIGGER_SET_BASELINE = 0xB0, TRIGGER_CLEAR_BASELINE = 0xBF;
+const uint8_t TRIGGER_SET_BASELINE = 0xB0, TRIGGER_CLEAR_BASELINE = 0xBF, TRIGGER_REFRESH_BASELINE = 0xB1;
 
 void setupBle() {
   if (!BLE.begin()) return;  // inference still works over USB without BLE
   BLE.setLocalName("RatTrap-Nano");
+  // Battery: ask the central for a 100-200 ms connection interval (ArduinoBLE default 7.5-15 ms), so the radio
+  // wakes ~10x less often while waiting. The ESP32's ArduinoBLE accepts the update. Adds <=0.2 s latency.
+  BLE.setConnectionInterval(80, 160);  // units of 1.25 ms
   BLE.setAdvertisedService(trapService);
   trapService.addCharacteristic(resultChar);
   trapService.addCharacteristic(triggerChar);
@@ -540,7 +552,8 @@ void setupBle() {
   bleReady = true;
 }
 
-const char* const LABEL_NAMES[] = {"target_rodent", "non_target", "empty", "baseline_set", "baseline_cleared"};
+const char* const LABEL_NAMES[] = {"target_rodent", "non_target", "empty", "baseline_set", "baseline_cleared",
+                                   "baseline_refreshed"};
 
 void publishResult(Label label, float meanTarget, unsigned long ms, uint8_t shots, uint8_t targetVotes) {
   if (!bleReady) return;
@@ -692,7 +705,45 @@ void handleTrigger(uint8_t value) {
     if (mean >= 0) publishResult(LABEL_BASELINE_SET, mean / 255.0f, 0, 0, 0);
     return;
   }
+  if (value == TRIGGER_REFRESH_BASELINE) {
+    if (!baselineReady) { publishResult(LABEL_BASELINE_REFRESHED, 0, 0, 0, 0); return; }
+    bool adopted = refreshBaseline();
+    publishResult(LABEL_BASELINE_REFRESHED, 0, 0, 0, adopted ? 1 : 0);
+    return;
+  }
   runVote(value >= 1 && value <= MAX_SHOTS ? value : DEFAULT_SHOTS);
+}
+
+// A flash erase stalls the CPU ~85 ms, and the BLE link layer runs on the same CPU. Hardware 11-26: writing
+// the baseline while the ESP32 was connected dropped the link about 1 time in 3, and afterwards the Nano never
+// advertised again until reset. So the reply goes out first, then BLE is paused (disconnect + stop
+// advertising), flash is written, and advertising resumes; the ESP32 reconnects on its own (~3-5 s).
+void flushFlash() {
+  if (!flashPending) return;
+  bool clear = flashPending == 2;
+  flashPending = 0;
+  if (bleReady) {
+    unsigned long t = millis();
+    while (millis() - t < 300) { BLE.poll(); delay(10); }  // let the result notification go out
+    if (BLE.connected()) BLE.disconnect();
+    BLE.stopAdvertise();
+    t = millis();
+    while (millis() - t < 100) { BLE.poll(); delay(10); }
+  }
+  bool ok = writeBaseline(clear);
+  if (bleReady) BLE.advertise();
+  if (Serial) Serial.println(ok ? "FLASH: baseline written" : "FLASH: write failed (RAM baseline still used)");
+}
+
+// Safety net: if nobody has been connected for a minute, (re)start advertising.
+unsigned long lastBleOk = 0;
+void bleWatchdog() {
+  if (!bleReady) return;
+  if (BLE.connected()) { lastBleOk = millis(); return; }
+  if (millis() - lastBleOk > 60000UL) {
+    BLE.advertise();
+    lastBleOk = millis();
+  }
 }
 
 void handleSerialCommand(char command);
@@ -704,17 +755,21 @@ void loop() {
       handleTrigger(triggerChar.value());
       lastActivity = millis();
       cameraSleep();
+      flushFlash();
       return;
     }
+    bleWatchdog();
   }
   if (Serial && Serial.available()) {
     handleSerialCommand(Serial.read());
     lastActivity = millis();
     cameraSleep();
+    flushFlash();
     return;
   }
   idleRefresh();
   cameraSleep();         // no-op unless a refresh (or init) just woke it
+  flushFlash();
   delay(IDLE_POLL_MS);   // battery: let the CPU sleep between polls
 }
 

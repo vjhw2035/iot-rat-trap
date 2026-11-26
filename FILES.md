@@ -55,7 +55,8 @@
 ## 3-1. ESP32 쪽 (ESP32 담당에게 넘길 것) — `esp32/`
 | 파일 | 역할 |
 |---|---|
-| `ESP32_INTERFACE.md` | ESP32 담당용 안내: 합치는 방법, 판정별 동작, 기준 사진 규칙, BLE 규약, 같이 정할 점 |
+| `README.md` | **먼저 읽을 것**: 들어간 기능 표, API, 기준 사진 `0xB0`/`0xB1`/`0xBF` 설명, Nano 전원 동작, 실보드 시험 결과 |
+| `ESP32_INTERFACE.md` | BLE 규약(바이트 단위), 판정별 동작 제안, 같이 정할 점 |
 | `trap_esp32_example/nano_link.h`, `.cpp` | 기존 ESP32 스케치에 복사해 쓰는 BLE 모듈(ArduinoBLE, `update()` 한 줄) |
 | `trap_esp32_example/trap_esp32_example.ino` | 사용 예제: 진입 센서 자리(D2), RGB LED, 문 동작 stub, 시리얼 `v`/`b`/`x` |
 

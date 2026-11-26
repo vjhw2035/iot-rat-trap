@@ -11,9 +11,11 @@ const char* const RESULT_UUID = "def84749-e8b0-4a99-9346-7d8c5a387aae";
 const char* const TRIGGER_UUID = "a09c821f-8dab-418e-99b7-1cfcb3621cce";
 const uint8_t TRIGGER_SET_BASELINE = 0xB0;
 const uint8_t TRIGGER_CLEAR_BASELINE = 0xBF;
+const uint8_t TRIGGER_REFRESH_BASELINE = 0xB1;
 
-// Measured on the Nano (11-26, camera low power on): 1 photo ~5.5 s, 3-photo vote ~13 s,
-// empty trap 3 photos ~2.5-5 s, baseline ~1-3 s. Timeouts leave margin.
+// Measured ESP32 <-> Nano (11-26): 3-photo vote 13.5-13.7 s, empty trap 3.8-4.4 s, baseline 2.8 s.
+// After a baseline write/clear (and hourly refresh flash write) the Nano drops the link on purpose while it
+// writes flash; this module reconnects by itself in ~1-2 s. Timeouts leave margin.
 const uint32_t VOTE_TIMEOUT_PER_SHOT_MS = 8000;
 const uint32_t VOTE_TIMEOUT_BASE_MS = 5000;
 const uint32_t BASELINE_TIMEOUT_MS = 10000;
@@ -26,6 +28,7 @@ const char* labelName(Label label) {
     case Label::Empty: return "empty";
     case Label::BaselineSet: return "baseline_set";
     case Label::BaselineCleared: return "baseline_cleared";
+    case Label::BaselineRefreshed: return "baseline_refreshed";
     case Label::Timeout: return "timeout";
     default: return "unknown";
   }
@@ -116,7 +119,7 @@ void Link::handleNotification() {
   Result r;
   r.seq = b[0] | (b[1] << 8);
   if (r.seq == 0) return;  // initial value after the Nano boots
-  r.label = b[2] <= 4 ? static_cast<Label>(b[2]) : Label::Unknown;
+  r.label = b[2] <= 5 ? static_cast<Label>(b[2]) : Label::Unknown;
   r.targetScore = b[3] / 255.0f;
   r.inferenceMs = b[4] | (b[5] << 8);
   r.shots = b[6];
@@ -144,5 +147,7 @@ bool Link::requestVote(uint8_t shots) {
 bool Link::requestBaseline() { return write(TRIGGER_SET_BASELINE, BASELINE_TIMEOUT_MS); }
 
 bool Link::clearBaseline() { return write(TRIGGER_CLEAR_BASELINE, BASELINE_TIMEOUT_MS); }
+
+bool Link::requestRefresh() { return write(TRIGGER_REFRESH_BASELINE, BASELINE_TIMEOUT_MS); }
 
 }  // namespace nano_link
