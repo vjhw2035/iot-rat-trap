@@ -1,6 +1,6 @@
 # hub — 팀원 ESP32 코드 + 카메라 Nano 연동 (2026-11-26)
 
-팀원 ESP32 허브 코드(원본: `../hub_original_20261126/`)에 카메라 Nano 연동을 합친 것입니다. 구조(빔으로 깨어남 → Nano 판정 → 문 → 센서 → MQTT → 딥슬립)는 그대로 두고, **Nano와 통신하는 부분만 카메라 Nano 규약에 맞췄습니다.**
+팀원 ESP32 허브 코드(원본: `../hub_original_20261126/`)에 카메라 Nano 연동을 합친 것입니다. 구조(빔으로 깨어남 → Nano 판정 → 문 → 센서 → MQTT → 딥슬립)는 그대로 두고, **Nano와 통신하는 부분을 카메라 Nano 규약에 맞추고, 원본의 90종 분류(animals-90) 전제를 2분류(쥐 / 비대상)로 바꿨습니다.**
 
 - 보드: Arduino Nano ESP32 (`arduino:esp32:nano_nora`, 코어 2.0.18-arduino.5에서 컴파일 확인)
 - 라이브러리: PubSubClient 2.8.0. BLE는 ESP32 코어 내장(BLEDevice, 원본과 같음)
@@ -10,28 +10,30 @@
 
 | 파일 | 원본 | 바꾼 뒤 | 이유 |
 |---|---|---|---|
-| `protocol.h` | 2바이트 명령 `[0x10, 목표 종]`, 2바이트 응답, UUID `54524150-…`, 96×96·90종 전제 | 카메라 Nano UUID, Trigger 값(판정 1장, `B0`/`B1`/`BF`), Result label 상수, `kActionEmpty` 추가. 96×96·arena 상수 제거 | 카메라 Nano는 2분류(쥐/비대상) + 빈 트랩 비교 |
-| `ble_client.*` | 연결 → 2바이트 쓰기 → 2바이트 알림 8초 대기 → `deinit(true)` | 연결 → Trigger 1바이트 → Result 8바이트 대기(판정 12초, 기준 10초) → 끊기. `ble_baseline()`, `ble_shutdown()` 추가. 한 부팅에서 여러 번 사용 가능 | 원본 8초는 찾기·연결 포함이라 빠듯함(1장 판정 실측 약 6초) |
-| `config.h` | `kBleWaitMs = 8000` | `kBleScanMs`, `kBleVoteWaitMs`, `kBleBaselineWaitMs`, `kRefreshSleepSec`(30분), `kSimulate`, `kBaselineOnPowerOn`, `kInstallDelayMs` | |
+| `protocol.h` | 2바이트 명령 `[0x10, 목표 종]`, 2바이트 응답, UUID `54524150-…`, 96×96·animals-90 90종(목표 기본 68 = rat) | 카메라 Nano UUID, Trigger 값(판정 1장, `B0`/`B1`/`BF`), Result label 상수, `kActionEmpty`, **2분류 `kClassTarget`/`kClassNonTarget`/`kClassNone`**. 종 번호·목표 종·96×96·arena 상수 제거 | 카메라 Nano는 2분류 + 빈 트랩 비교 |
+| `ble_client.*` | 연결 → 2바이트 쓰기 → 2바이트 알림 8초 대기 → `deinit(true)` | 연결 → Trigger 1바이트 → Result 8바이트 대기(판정 12초, 기준 10초) → 끊기. `ble_ask(reply)`는 목표 종 인자 없이 2분류 결과(`cls`, `score`)를 돌려줌. `ble_baseline()`, `ble_shutdown()` 추가. 한 부팅에서 여러 번 사용 가능 | 원본 8초는 찾기·연결 포함이라 빠듯함(1장 판정 실측 약 6초) |
+| `config.h` | `kBleWaitMs = 8000`, `kConfigWaitMs = 500` | `kBleScanMs`, `kBleVoteWaitMs`, `kBleBaselineWaitMs`, `kRefreshSleepSec`(30분), `kSimulate`, `kBaselineOnPowerOn`, `kInstallDelayMs`. `kConfigWaitMs` 제거 | |
 | `main.cpp` | 타이머 깸 = 재전송만 | 타이머 깸: 보낼 기록 있으면 재전송, 없으면 Nano 기준 갱신(`B1`). 전원 켬/리셋: 15초 뒤 기준 저장(`B0`). 빈 트랩이면 문 그대로(`stay`). 시뮬레이션 루프 | 기준 사진 기능 |
 | `sleep_ctl.cpp` | 재전송 때만 60초 타이머 | 재전송 60초, 아니면 30분 타이머(갱신용) | Nano는 스스로 안 깸 |
-| `uplink.cpp` | result: target / other / fail | `empty` 추가. 시뮬레이션이고 Wi-Fi 미설정이면 JSON 출력만 | |
+| `uplink.*` | result: target / other / fail, `species`(animals-90 번호), 보낸 뒤 `trap/v1/config` 0.5초 듣고 `targetClass`를 NVS에 저장 | result에 `empty` 추가, **`species` 대신 `class`·`score`**, `targetClass` 수신·저장 제거(업링크 0.5초 단축). 시뮬레이션이고 Wi-Fi 미설정이면 JSON 출력만 | 2분류: 목표는 항상 쥐 |
 | `door.*`, `sensors.cpp` | | 시뮬레이션일 때 가짜 문 스위치·센서 값 | 센서 미연결 상태 시험 |
 | `break_beam.*` | | 변경 없음 | |
 
 ## 판정 → 문 → 업링크
 
-| Nano 판정 | 문 | 업링크 `result` | `species` |
-|---|---|---|---|
-| 쥐 | 닫기(hold) | `target` | 68 (animals-90 rat) |
-| 비대상 | 열기(release) | `other` | `null` |
-| 빈 트랩 | 그대로(stay) | `empty` (새 값) | `null` |
-| 응답 없음 | 그대로(stay) | `fail` | `null` |
+| Nano 판정 | 문 | 업링크 `result` | `class` | `score` |
+|---|---|---|---|---|
+| 쥐 | 닫기(hold) | `target` | `"target_rodent"` | 쥐 점수 0~1 |
+| 비대상 | 열기(release) | `other` | `"non_target"` | 쥐 점수 0~1 |
+| 빈 트랩 | 그대로(stay) | `empty` (새 값) | `null` | `null` |
+| 응답 없음 | 그대로(stay) | `fail` | `null` | `null` |
+
+업링크 예: `{"trapId":"trap-01","location":"z-kitchen","boot":12,"uptimeMs":8450,"result":"target","class":"target_rodent","score":0.812,"command":"hold","door":"closed","load_g":52.3,"temp_c":23.1,"humidity_pct":55.2,"lux":130.0,"battery_mv":null,"eco2":450,"tvoc":12}`
 
 ## 팀과 맞춰야 할 점
 
-- **모델 차이**: 원본 `protocol.h`는 animals-90 90종 분류·96×96을 전제로 합니다. 카메라 Nano는 쥐/비대상 2분류·128×128입니다. Pi 대시보드의 `targetClass` 설정은 저장만 되고 판정에 쓰이지 않습니다.
-- **Pi 쪽**: `result: "empty"`가 새로 생깁니다. `species`는 쥐일 때만 68, 나머지는 `null`.
+- **2분류로 통일(11-26)**: 원본은 animals-90 90종 분류(목표 종을 Pi에서 고름)를 전제로 했지만, 카메라 Nano 모델은 쥐 / 비대상 2분류(128×128)입니다. 그래서 허브도 2분류로 바꿨습니다. 목표는 항상 쥐입니다.
+- **Pi 쪽에서 바꿀 것**: ① 이벤트 JSON의 `species`(번호) 대신 `class`(`"target_rodent"`/`"non_target"`/`null`)와 `score`를 읽기 — `species.py`의 번호→이름 찾기는 필요 없음, ② `result: "empty"` 처리, ③ `trap/v1/config`의 `targetClass`는 이제 ESP32가 읽지 않음(보내도 무시됨).
 - **기준 저장(`B0`) 시점**: 지금은 전원 켬/리셋 15초 뒤. 트랩이 빈 채로 설치한 뒤 ESP32 리셋 버튼을 누르는 절차로 생각했습니다. 동물이 든 채 전원이 다시 들어오면 그 상태가 기준이 되므로, 운용 방식에 맞게 바꿀 수 있습니다(`kBaselineOnPowerOn`).
 - **문이 카메라에 보이는지**: 문이 열린 상태와 닫힌 상태가 카메라에 다르게 보이면, 기준을 찍을 때의 문 상태와 진입 때 문 상태가 같아야 빈 트랩 판정이 맞습니다.
 
@@ -51,6 +53,6 @@
 
 ## 확인 상태
 
-- [x] 컴파일 (플래시 41%, RAM 23%)
+- [x] 컴파일 (플래시 41%, RAM 23%) — 2분류 변경 후에도 확인
 - [ ] 보드 업로드·시뮬레이션 흐름 시험 (ESP32 미연결로 아직)
 - [ ] 실제 센서·서보·Wi-Fi·MQTT (부품 연결 후)
