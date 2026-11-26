@@ -10,30 +10,31 @@
 
 | 파일 | 원본 | 바꾼 뒤 | 이유 |
 |---|---|---|---|
-| `protocol.h` | 2바이트 명령 `[0x10, 목표 종]`, 2바이트 응답, UUID `54524150-…`, 96×96·animals-90 90종(목표 기본 68 = rat) | 카메라 Nano UUID, Trigger 값(판정 1장, `B0`/`B1`/`BF`), Result label 상수, `kActionEmpty`, **2분류 `kClassTarget`/`kClassNonTarget`/`kClassNone`**. 종 번호·목표 종·96×96·arena 상수 제거 | 카메라 Nano는 2분류 + 빈 트랩 비교 |
-| `ble_client.*` | 연결 → 2바이트 쓰기 → 2바이트 알림 8초 대기 → `deinit(true)` | 연결 → Trigger 1바이트 → Result 8바이트 대기(판정 12초, 기준 10초) → 끊기. `ble_ask(reply)`는 목표 종 인자 없이 2분류 결과(`cls`)를 돌려줌. `ble_baseline()`, `ble_shutdown()` 추가. 한 부팅에서 여러 번 사용 가능 | 원본 8초는 찾기·연결 포함이라 빠듯함(1장 판정 실측 약 6초) |
+| `protocol.h` | 2바이트 명령 `[0x10, 목표 종]`, 2바이트 응답, UUID `54524150-…`, 96×96·animals-90 90종(목표 기본 68 = rat) | 카메라 Nano UUID, Trigger 값(판정 1장, `B0`/`B1`/`BF`), **응답 2바이트 `[action, species]` 팀 규칙(11-27)**: 빈 트랩 `0xFE/0`, 쥐 `0x01/1`, 쥐 아님 `0x00/2`, 실패 `0xFE/0xFF` (`kSpecies*`). 90종 번호·목표 종·96×96·arena 상수 제거 | 카메라 Nano는 2분류 + 빈 트랩 비교 |
+| `ble_client.*` | 연결 → 2바이트 쓰기 → 2바이트 알림 8초 대기 → `deinit(true)` | 연결 → Trigger 1바이트 → Result 2바이트 대기(판정 12초, 기준 10초) → 끊기(11-26엔 8바이트, 11-27 팀 규칙으로 2바이트). `ble_ask(reply)`는 목표 종 인자 없이 `{action, species}`를 돌려줌. `ble_baseline()`, `ble_shutdown()` 추가. 한 부팅에서 여러 번 사용 가능 | 원본 8초는 찾기·연결 포함이라 빠듯함(1장 판정 실측 약 6초) |
 | `config.h` | `kBleWaitMs = 8000`, `kConfigWaitMs = 500` | `kBleScanMs`, `kBleVoteWaitMs`, `kBleBaselineWaitMs`, ~~`kRefreshSleepSec`(30분)~~(11-27 제거), `kSimulate`, `kBaselineOnPowerOn`, `kInstallDelayMs`. `kConfigWaitMs` 제거 | |
 | `main.cpp` | 타이머 깸 = 재전송만 | 타이머 깸: 재전송만(11-27, 원본과 같음 — 이전엔 기록 없으면 `B1`). 전원 켬/리셋: 15초 뒤 기준 저장(`B0`). 빈 트랩이면 문 그대로(`stay`). 시뮬레이션 루프 | 기준 사진 기능 |
 | `sleep_ctl.cpp` | 재전송 때만 60초 타이머 | 원본과 같게 되돌림(11-27): 재전송 60초만. 30분 갱신 타이머는 Nano IMU 이동 감지로 대체 | |
-| `uplink.*` | result: target / other / fail, `species`(animals-90 번호), 보낸 뒤 `trap/v1/config` 0.5초 듣고 `targetClass`를 NVS에 저장 | result에 `empty` 추가, **`species` 대신 `class`**, `targetClass` 수신·저장 제거(업링크 0.5초 단축). 시뮬레이션이고 Wi-Fi 미설정이면 JSON 출력만 | 2분류: 목표는 항상 쥐 |
+| `uplink.*` | result: target / other / fail, `species`(animals-90 번호), 보낸 뒤 `trap/v1/config` 0.5초 듣고 `targetClass`를 NVS에 저장 | result에 `empty` 추가, **`species`는 팀 규칙 번호(1 쥐 / 2 쥐 아님 / 0 빈 트랩 / null 실패)** (11-26엔 `class` 문자열이었다가 11-27 되돌림), `targetClass` 수신·저장 제거(업링크 0.5초 단축). 시뮬레이션이고 Wi-Fi 미설정이면 JSON 출력만 | 2분류: 목표는 항상 쥐 |
 | `door.*`, `sensors.cpp` | | 시뮬레이션일 때 가짜 문 스위치·센서 값 | 센서 미연결 상태 시험 |
 | `break_beam.*` | | 변경 없음 | |
 
 ## 판정 → 문 → 업링크
 
-| Nano 판정 | 문 | 업링크 `result` | `class` |
+| Nano 판정 (BLE action/species) | 문 | 업링크 `result` | `species` |
 |---|---|---|---|
-| 쥐 | 닫기(hold) | `target` | `"target_rodent"` |
-| 비대상 | 열기(release) | `other` | `"non_target"` |
-| 빈 트랩 | 그대로(stay) | `empty` (새 값) | `null` |
-| 응답 없음 | 그대로(stay) | `fail` | `null` |
+| 쥐 `0x01/1` | 닫기(hold) | `target` | `1` |
+| 쥐 아님 `0x00/2` | 열기(release) | `other` | `2` |
+| 빈 트랩 `0xFE/0` | 그대로(stay) | `empty` | `0` |
+| 실패 `0xFE/0xFF`·응답 없음 | 그대로(stay) | `fail` | `null` |
 
-업링크 예: `{"trapId":"trap-01","location":"z-kitchen","boot":12,"uptimeMs":8450,"result":"target","class":"target_rodent","command":"hold","door":"closed","load_g":52.3,"temp_c":23.1,"humidity_pct":55.2,"lux":130.0,"battery_mv":null,"eco2":450,"tvoc":12}`
+업링크 예: `{"trapId":"trap-01","location":"z-kitchen","boot":12,"uptimeMs":8450,"result":"target","species":1,"command":"hold","door":"closed","load_g":52.3,"temp_c":23.1,"humidity_pct":55.2,"lux":130.0,"battery_mv":null,"eco2":450,"tvoc":12}`
+시험(11-27): `sbexeb` → 빈 트랩 `0xFE species 0`·`"species":0`, 쥐 아님 `0x00 species 2`·`"species":2`, 기준 저장·삭제 정상. 쥐(`0x01/1`)는 실제 쥐가 없어 보드로는 아직 확인 못 함.
 
 ## 팀과 맞춰야 할 점
 
 - **2분류로 통일(11-26)**: 원본은 animals-90 90종 분류(목표 종을 Pi에서 고름)를 전제로 했지만, 카메라 Nano 모델은 쥐 / 비대상 2분류(128×128)입니다. 그래서 허브도 2분류로 바꿨습니다. 목표는 항상 쥐입니다.
-- **Pi 쪽에서 바꿀 것**: ① 이벤트 JSON의 `species`(번호) 대신 `class`(`"target_rodent"`/`"non_target"`/`null`)를 읽기 — `species.py`의 번호→이름 찾기는 필요 없음, ② `result: "empty"` 처리, ③ `trap/v1/config`의 `targetClass`는 이제 ESP32가 읽지 않음(보내도 무시됨).
+- **Pi 쪽 (11-27 팀 규칙)**: ① 이벤트 JSON `species` 번호: 1 → rat, 2 → non_rat, 0 → 진입 없이 환경값만(빈 트랩), null → unknown(실패) — `species.py`도 같은 번호, ② `result`(target/other/empty/fail)도 함께 옴, ③ `trap/v1/config`의 `targetClass`는 ESP32가 읽지 않음(보내도 무시됨).
 - **기준 저장(`B0`) 시점 (11-26 결정: 이대로 유지)**: 깨어난 원인이 `UNDEFINED`(전원 켬·리셋 버튼·전압 저하·오류 재시작)일 때 15초 뒤 저장. 빔(`EXT0`)·타이머(`TIMER`)로 깨어날 때는 저장하지 않음. 설치 절차: 트랩을 비운 채 설치 → ESP32 리셋 → 15초 안에 화면에서 벗어나기. 알고 있는 약점: 동물이 갇힌 상태에서 전압 저하·오류로 재시작하면 그 상태가 기준이 됨(필요하면 `esp_reset_reason()`으로 리셋 버튼일 때만 저장하도록 바꿀 수 있음, `kBaselineOnPowerOn`).
 - **문이 카메라에 보이는지**: 문이 열린 상태와 닫힌 상태가 카메라에 다르게 보이면, 기준을 찍을 때의 문 상태와 진입 때 문 상태가 같아야 빈 트랩 판정이 맞습니다.
 

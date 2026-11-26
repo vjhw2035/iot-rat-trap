@@ -29,6 +29,7 @@ const char* labelName(Label label) {
     case Label::BaselineSet: return "baseline_set";
     case Label::BaselineCleared: return "baseline_cleared";
     case Label::BaselineRefreshed: return "baseline_refreshed";
+    case Label::Fail: return "fail";
     case Label::Timeout: return "timeout";
     default: return "unknown";
   }
@@ -114,16 +115,19 @@ void Link::update() {
 }
 
 void Link::handleNotification() {
-  uint8_t b[8] = {};
+  uint8_t b[2] = {};
   if (result_.readValue(b, sizeof(b)) != sizeof(b)) return;
   Result r;
-  r.seq = b[0] | (b[1] << 8);
-  if (r.seq == 0) return;  // initial value after the Nano boots
-  r.label = b[2] <= 5 ? static_cast<Label>(b[2]) : Label::Unknown;
-  r.targetScore = b[3] / 255.0f;
-  r.inferenceMs = b[4] | (b[5] << 8);
-  r.shots = b[6];
-  r.targetVotes = b[7];
+  r.action = b[0];
+  r.species = r.value = b[1];
+  if (b[0] == 0x01 && b[1] == 1) r.label = Label::TargetRodent;
+  else if (b[0] == 0x00 && b[1] == 2) r.label = Label::NonTarget;
+  else if (b[0] == 0xFE && b[1] == 0) r.label = Label::Empty;
+  else if (b[0] == 0xFE && b[1] == 0xFF) r.label = Label::Fail;
+  else if (b[0] == TRIGGER_SET_BASELINE) r.label = Label::BaselineSet;
+  else if (b[0] == TRIGGER_CLEAR_BASELINE) r.label = Label::BaselineCleared;
+  else if (b[0] == TRIGGER_REFRESH_BASELINE) r.label = Label::BaselineRefreshed;
+  else r.label = Label::Unknown;
   r.requested = pending_;
   r.elapsedMs = pending_ ? millis() - requestedAt_ : 0;
   pending_ = false;

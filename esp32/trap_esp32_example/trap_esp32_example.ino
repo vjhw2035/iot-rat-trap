@@ -28,16 +28,12 @@ void releaseAnimal() { Serial.println("ACTION: open door to release"); }
 void ignoreFalseTrigger() { Serial.println("ACTION: nothing (empty trap / false trigger)"); }
 
 void onNanoResult(const nano_link::Result& r) {
-  Serial.print("RESULT seq ");
-  Serial.print(r.seq);
-  Serial.print(' ');
+  Serial.print("RESULT ");
   Serial.print(nano_link::labelName(r.label));
-  Serial.print(" score ");
-  Serial.print(r.targetScore, 3);
-  Serial.print(" votes ");
-  Serial.print(r.targetVotes);
-  Serial.print('/');
-  Serial.print(r.shots);
+  Serial.print(" action 0x");
+  Serial.print(r.action, HEX);
+  Serial.print(" species ");
+  Serial.print(r.species);
   Serial.print(r.requested ? " (requested, " : " (unrequested, ");
   Serial.print(r.elapsedMs);
   Serial.println(" ms)");
@@ -62,7 +58,7 @@ void onNanoResult(const nano_link::Result& r) {
       showColor(true, true, true);
       break;
     case nano_link::Label::BaselineRefreshed:
-      Serial.println(r.targetVotes ? "REFRESH: baseline updated" : "REFRESH: kept (something differs)");
+      Serial.println(r.value ? "REFRESH: baseline updated" : "REFRESH: kept (something differs)");
       break;
     case nano_link::Label::Timeout:
     default:

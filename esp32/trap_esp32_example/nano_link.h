@@ -19,20 +19,22 @@ enum class Label : uint8_t {
   Empty = 2,            // nothing differs from the empty-trap baseline (false trigger)
   BaselineSet = 3,      // reply to requestBaseline()
   BaselineCleared = 4,  // reply to clearBaseline()
-  BaselineRefreshed = 5, // reply to requestRefresh(); targetVotes 1 = adopted, 0 = kept (change seen)
+  BaselineRefreshed = 5, // reply to requestRefresh(); value 1 = adopted, 0 = kept (change seen)
+  Fail = 253,           // Nano camera/model error (0xFE/0xFF)
   Timeout = 254,        // no reply in time (generated here, not sent by the Nano)
   Unknown = 255,
 };
 
 const char* labelName(Label label);
 
+// The Nano sends 2 bytes [action, species] (team rule 11-27; was 8 bytes with seq/score/votes):
+// empty 0xFE/0, rat 0x01/1, not a rat 0x00/2, failure 0xFE/0xFF; baseline replies echo the trigger
+// (0xB0/brightness, 0xBF/0, 0xB1/1 adopted or 0 kept).
 struct Result {
-  uint16_t seq;         // increases per result on the Nano (restarts at 1 after a Nano reset)
   Label label;
-  float targetScore;    // 0..1 mean target_rodent score over non-empty shots (BaselineSet: baseline brightness/255)
-  uint16_t inferenceMs; // total inference time on the Nano
-  uint8_t shots;        // photos taken
-  uint8_t targetVotes;  // photos scored >= 0.5 as target
+  uint8_t action;       // first byte as sent (0x01 hold, 0x00 release, 0xFE no door move; 0xB0/0xB1/0xBF replies)
+  uint8_t species;      // second byte as sent (1 rat, 2 not a rat, 0 empty, 0xFF failure)
+  uint8_t value;        // = species byte; BaselineSet: brightness 0..255, BaselineRefreshed: 1 adopted / 0 kept
   bool requested;       // true if this answers a request made through this module
   uint32_t elapsedMs;   // request -> result time (0 if not requested)
 };

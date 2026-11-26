@@ -52,14 +52,14 @@ void loop() {
 | 끊기면 자동 재연결 | `update()` | — | `onNanoState(false)` → `(true)` | Nano 재시작 직후 재연결 확인 |
 | 촬영·판정 (기본 1장, 2~5장이면 평균) | `requestVote(n)` | `0x01`~`0x05` | `TargetRodent` / `NonTarget` / `Empty` | 1장 5.9~6.0초 (3장이면 11~14초, 빈 트랩 3장 3.8~4.4초) |
 | **기준 저장** | `requestBaseline()` | **`0xB0`** | `BaselineSet` | 2.6~2.9초 (+ 재연결 2~7초, 아래 4절) |
-| 기준 갱신 | `requestRefresh()` | `0xB1` | `BaselineRefreshed` (`targetVotes` 1 = 갱신, 0 = 유지) | 2.8초 |
+| 기준 갱신 | `requestRefresh()` | `0xB1` | `BaselineRefreshed` (`value` 1 = 갱신, 0 = 유지) | 2.8초 |
 | 기준 삭제 | `clearBaseline()` | `0xBF` | `BaselineCleared` | 즉시 (+ 재연결) |
 | 응답 없음 처리 | — | — | `Timeout` (모듈이 만듦) | Nano가 요청 중 끊기면 즉시 |
 | 중복 요청 막기 | `busy()` | — | 요청 함수가 `false` 반환 | 확인 |
 | 요청 안 한 결과도 전달 | — | — | `r.requested == false` | 확인 |
 | 연결 상태 | `connected()` | — | — | — |
 
-`Result` 필드: `seq`(결과 번호, Nano 재시작 시 1부터), `label`, `targetScore`(0~1 쥐 점수 평균), `inferenceMs`, `shots`, `targetVotes`, `requested`, `elapsedMs`.
+`Result` 필드(11-27, Nano 응답 2바이트 `[action, species]`): `label`, `action`, `species`(1 쥐 / 2 쥐 아님 / 0 빈 트랩 / 0xFF 실패), `value`(기준 응답의 둘째 바이트), `requested`, `elapsedMs`. 규약: [ESP32_INTERFACE.md](ESP32_INTERFACE.md) 4절.
 시간 제한: 투표 `5 + 8×장수`초, 기준 저장·갱신·삭제 10초.
 
 ## 4. 빈 트랩 기준 사진 — `0xB0` / `0xB1` / `0xBF`
@@ -72,11 +72,11 @@ Nano는 빈 트랩 사진(40×30 썸네일, **기준**)을 기억하고, 촬영�
 - 그래서 `BaselineSet`을 받은 뒤 **2~7초 동안은 `connected()`가 false** → 그동안 요청 함수는 `false`를 반환합니다. 진입 센서가 그 사이 반응하면 재연결 후 다시 요청하도록 처리하세요.
 - **언제 보내나**: 트랩을 설치·이동한 직후, 비대상을 풀어주고 문을 재설정한 뒤(ROADMAP 5-5), 사용자가 대시보드에서 "기준 재설정"을 눌렀을 때(ROADMAP 5-4)
 - **보내면 안 될 때**: 트랩 안에 무언가 있을 때, 사람 손이 카메라에 보일 때, 진입 센서가 반응 중일 때. 동물이 있는 화면을 저장하면 그 동물을 "빈 상태"로 기억해 이후 `Empty`로 놓칩니다.
-- 응답의 `targetScore` = 기준 사진 평균 밝기(0~1). 매우 어두우면(조명 꺼짐) 기준이 잘못 찍힌 것일 수 있음.
+- 응답의 `value` = 기준 사진 평균 밝기(0~255). 매우 어두우면(조명 꺼짐) 기준이 잘못 찍힌 것일 수 있음.
 
 ### `0xB1` 기준 갱신 — `requestRefresh()`
 - (11-27 변경) 30분마다 보낼 필요 없음: Nano가 IMU로 트랩 이동을 감지해 멈춘 뒤 스스로 기준을 다시 찍습니다. 허브는 30분 타이머를 뺐고, 예제의 30분 갱신은 남아 있지만 쓰지 않아도 됩니다. 수동으로 보내면 여전히 동작합니다.
-- 지금 화면이 여전히 비어 보이면 갱신(`targetVotes` 1), 바뀐 칸이 있으면 유지(0). 동물이 있어도 기준에 흡수하지 않습니다. 갑작스러운 변화(트랩 이동, 바깥 물건 이동)는 `0xB0`으로 다시 저장해야 합니다.
+- 지금 화면이 여전히 비어 보이면 갱신(`value` 1), 바뀐 칸이 있으면 유지(0). 동물이 있어도 기준에 흡수하지 않습니다. 갑작스러운 변화(트랩 이동, 바깥 물건 이동)는 `0xB0`으로 다시 저장해야 합니다.
 - 갱신 2회(약 1시간)마다 플래시에 저장하며, 이때도 `0xB0`처럼 연결이 잠깐 끊겼다 다시 붙습니다.
 
 ### `0xBF` 기준 삭제 — `clearBaseline()`

@@ -587,17 +587,16 @@ bool initializeModel() {
 }
 
 // BLE (ROADMAP 4-3). Peripheral "RatTrap-Nano"; the ESP32 (central) subscribes to Result.
-// Result: 8 bytes little-endian = uint16 seq, uint8 label (0 target_rodent, 1 non_target, 2 empty,
-// 3 baseline set, 4 baseline cleared, 5 baseline refreshed), uint8 score (0..255: mean target score; for 3 = baseline mean brightness),
-// uint16 total inference ms, uint8 shots, uint8 shots voting target.
+// Result: 2 bytes = action, species (team rule 11-27; was 8 bytes with seq/score/ms/votes - timing is the ESP32's):
+//   empty 0xFE/0, rat 0x01/1, not a rat 0x00/2, failure (camera/model error) 0xFE/0xFF.
+//   Baseline replies echo the trigger: 0xB0/mean brightness, 0xBF/0, 0xB1/1 adopted or 0 kept.
 // Writing to Trigger runs a vote: the byte is the number of shots (1..5; 0 or other -> DEFAULT_SHOTS = 1).
 // Special Trigger values: 0xB0 = take the baseline now (empty trap!), 0xBF = clear the baseline,
-// 0xB1 = refresh the baseline if the view still counts as empty (reply label 5, last byte 1 = adopted, 0 = kept).
+// 0xB1 = refresh the baseline if the view still counts as empty.
 BLEService trapService("b4b64077-bf37-4822-ad6b-775bbddd369f");
-BLECharacteristic resultChar("def84749-e8b0-4a99-9346-7d8c5a387aae", BLERead | BLENotify, 8);
+BLECharacteristic resultChar("def84749-e8b0-4a99-9346-7d8c5a387aae", BLERead | BLENotify, 2);
 BLEByteCharacteristic triggerChar("a09c821f-8dab-418e-99b7-1cfcb3621cce", BLEWrite | BLEWriteWithoutResponse);
 bool bleReady = false;
-uint16_t resultSeq = 0;
 // 11-26: one photo per decision (team decision; ~5.5 s instead of ~13.5 s for 3). Trigger 2..5 still votes.
 const uint8_t DEFAULT_SHOTS = 1, MAX_SHOTS = 5;
 const uint8_t TRIGGER_SET_BASELINE = 0xB0, TRIGGER_CLEAR_BASELINE = 0xBF, TRIGGER_REFRESH_BASELINE = 0xB1;
@@ -618,23 +617,31 @@ void setupBle() {
   trapService.addCharacteristic(resultChar);
   trapService.addCharacteristic(triggerChar);
   BLE.addService(trapService);
-  uint8_t empty[8] = {};
-  resultChar.writeValue(empty, sizeof(empty));
+  uint8_t none[2] = {0xFE, 0xFF};  // nothing decided yet (read before any notify)
+  resultChar.writeValue(none, sizeof(none));
   BLE.advertise();
   bleReady = true;
 }
 
 const char* const LABEL_NAMES[] = {"target_rodent", "non_target", "empty", "baseline_set", "baseline_cleared",
-                                   "baseline_refreshed"};
+                                   "baseline_refreshed", "fail"};
 
+// ms and shots stay for the USB lines only; BLE sends the 2-byte rule above.
 void publishResult(Label label, float meanTarget, unsigned long ms, uint8_t shots, uint8_t targetVotes) {
+  (void)ms; (void)shots;
   if (label <= LABEL_EMPTY) holdingTarget = label == LABEL_TARGET;  // decisions only, not baseline replies
   if (!bleReady) return;
-  ++resultSeq;
-  uint16_t ms16 = ms > 65535 ? 65535 : ms;
-  uint8_t score = (uint8_t)lrintf(constrain(meanTarget, 0.0f, 1.0f) * 255.0f);
-  uint8_t packet[8] = {(uint8_t)(resultSeq & 0xFF), (uint8_t)(resultSeq >> 8), (uint8_t)label,
-                       score, (uint8_t)(ms16 & 0xFF), (uint8_t)(ms16 >> 8), shots, targetVotes};
+  uint8_t packet[2];
+  switch (label) {
+    case LABEL_TARGET: packet[0] = 0x01; packet[1] = 1; break;
+    case LABEL_NON_TARGET: packet[0] = 0x00; packet[1] = 2; break;
+    case LABEL_EMPTY: packet[0] = 0xFE; packet[1] = 0; break;
+    case LABEL_BASELINE_SET:  // second byte = baseline mean brightness 0..255
+      packet[0] = TRIGGER_SET_BASELINE; packet[1] = (uint8_t)lrintf(constrain(meanTarget, 0.0f, 1.0f) * 255.0f); break;
+    case LABEL_BASELINE_CLEARED: packet[0] = TRIGGER_CLEAR_BASELINE; packet[1] = 0; break;
+    case LABEL_BASELINE_REFRESHED: packet[0] = TRIGGER_REFRESH_BASELINE; packet[1] = targetVotes; break;
+    default: packet[0] = 0xFE; packet[1] = 0xFF; break;  // LABEL_FAIL
+  }
   resultChar.writeValue(packet, sizeof(packet));  // notifies subscribed centrals
 }
 
@@ -715,13 +722,13 @@ void runVote(uint8_t shots) {
   uint8_t votes = 0, empties = 0;
   for (uint8_t i = 0; i < shots; ++i) {
     Roi roi;
-    if (!chooseRoi(roi, emptyShot[i])) return;
+    if (!chooseRoi(roi, emptyShot[i])) { publishResult(LABEL_FAIL, 0, 0, 0, 0); return; }
     scores[i] = 0;
     if (emptyShot[i]) {
       ++empties;
     } else {
       unsigned long ms; long inputSum;
-      if (!inferOnce(roi, false, scores[i], ms, inputSum)) return;
+      if (!inferOnce(roi, false, scores[i], ms, inputSum)) { publishResult(LABEL_FAIL, 0, 0, 0, 0); return; }
       sum += scores[i];
       totalMs += ms;
       if (scores[i] >= 0.5f) ++votes;
@@ -773,7 +780,7 @@ void handleTrigger(uint8_t value) {
     publishResult(LABEL_BASELINE_CLEARED, 0, 0, 0, 0);
     return;
   }
-  if (!initializeCamera()) return;
+  if (!initializeCamera()) { publishResult(LABEL_FAIL, 0, 0, 0, 0); return; }  // ESP32 gets 0xFE/0xFF at once
   if (value == TRIGGER_SET_BASELINE) {
     int mean = setBaseline();
     if (mean >= 0) publishResult(LABEL_BASELINE_SET, mean / 255.0f, 0, 0, 0);

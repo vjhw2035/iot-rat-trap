@@ -6,7 +6,9 @@ On the Mac run it from the Terminal app (run_ble_test.command): inside Claude ma
 import asyncio, struct, sys, time
 from bleak import BleakClient, BleakScanner
 RESULT = "def84749-e8b0-4a99-9346-7d8c5a387aae"; TRIGGER = "a09c821f-8dab-418e-99b7-1cfcb3621cce"
-LABELS = ["target_rodent", "non_target", "empty", "baseline_set", "baseline_cleared"]
+# Result = 2 bytes [action, species] (team rule 11-27; was 8 bytes with seq/score/votes)
+DECISIONS = {(0x01, 1): "rat", (0x00, 2): "not a rat", (0xFE, 0): "empty", (0xFE, 0xFF): "fail"}
+REPLIES = {0xB0: "baseline set, mean brightness", 0xBF: "baseline cleared", 0xB1: "baseline refresh (1 adopted)"}
 SPECIAL = {"baseline": 0xB0, "clear": 0xBF}
 
 
@@ -18,20 +20,17 @@ async def main(count, value):
     got = asyncio.Queue()
     async with BleakClient(dev, timeout=20) as client:
         def on_result(_, data):
-            # uint16 seq, uint8 label, uint8 score, uint16 total ms, uint8 shots, uint8 target votes
-            got.put_nowait((*struct.unpack("<HBBHBB", data), time.monotonic()))
+            got.put_nowait((*struct.unpack("<BB", data), time.monotonic()))
         await client.start_notify(RESULT, on_result)
         for _ in range(count):
             start = time.monotonic()
             await client.write_gatt_char(TRIGGER, bytes([value]), response=True)
-            seq, label, score, ms, n, votes, end = await asyncio.wait_for(got.get(), 60)
-            name = LABELS[label] if label < len(LABELS) else f"label {label}"
-            if label >= 3:
-                extra = f"baseline mean brightness {score}" if label == 3 else ""
-                print(f"seq {seq}: {name} {extra}, trigger->notify {end - start:.1f}s")
+            action, species, end = await asyncio.wait_for(got.get(), 60)
+            if action in REPLIES:
+                name = f"{REPLIES[action]} {species}"
             else:
-                print(f"seq {seq}: {name}, mean target {score / 255:.3f}, "
-                      f"votes {votes}/{n}, inference {ms} ms, trigger->notify {end - start:.1f}s")
+                name = DECISIONS.get((action, species), "unknown")
+            print(f"0x{action:02X}/{species}: {name}, trigger->notify {end - start:.1f}s")
 
 
 if len(sys.argv) > 1 and sys.argv[1] in SPECIAL:
