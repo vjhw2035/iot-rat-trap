@@ -51,7 +51,7 @@ class Link {
   bool busy() const { return pending_; }
 
   // Each returns false (and does nothing) when not connected or a request is still pending.
-  bool requestVote(uint8_t shots = 3);   // 1..5 photos, mean score decides; ~5 s per photo
+  bool requestVote(uint8_t shots = 1);   // 1..5 photos (team default 1), mean score decides; ~5.5 s for 1
   bool requestBaseline();                // ONLY when the trap is empty and nobody is touching it
   bool clearBaseline();
   // Re-take the baseline only if the trap still looks empty (follows slow light changes; never absorbs

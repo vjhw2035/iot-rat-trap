@@ -525,7 +525,7 @@ bool initializeModel() {
 // Result: 8 bytes little-endian = uint16 seq, uint8 label (0 target_rodent, 1 non_target, 2 empty,
 // 3 baseline set, 4 baseline cleared, 5 baseline refreshed), uint8 score (0..255: mean target score; for 3 = baseline mean brightness),
 // uint16 total inference ms, uint8 shots, uint8 shots voting target.
-// Writing to Trigger runs a vote: the byte is the number of shots (1..5; 0 or other -> DEFAULT_SHOTS).
+// Writing to Trigger runs a vote: the byte is the number of shots (1..5; 0 or other -> DEFAULT_SHOTS = 1).
 // Special Trigger values: 0xB0 = take the baseline now (empty trap!), 0xBF = clear the baseline,
 // 0xB1 = refresh the baseline if the view still counts as empty (reply label 5, last byte 1 = adopted, 0 = kept).
 BLEService trapService("b4b64077-bf37-4822-ad6b-775bbddd369f");
@@ -533,15 +533,18 @@ BLECharacteristic resultChar("def84749-e8b0-4a99-9346-7d8c5a387aae", BLERead | B
 BLEByteCharacteristic triggerChar("a09c821f-8dab-418e-99b7-1cfcb3621cce", BLEWrite | BLEWriteWithoutResponse);
 bool bleReady = false;
 uint16_t resultSeq = 0;
-const uint8_t DEFAULT_SHOTS = 3, MAX_SHOTS = 5;
+// 11-26: one photo per decision (team decision; ~5.5 s instead of ~13.5 s for 3). Trigger 2..5 still votes.
+const uint8_t DEFAULT_SHOTS = 1, MAX_SHOTS = 5;
 const uint8_t TRIGGER_SET_BASELINE = 0xB0, TRIGGER_CLEAR_BASELINE = 0xBF, TRIGGER_REFRESH_BASELINE = 0xB1;
 
 void setupBle() {
   if (!BLE.begin()) return;  // inference still works over USB without BLE
   BLE.setLocalName("RatTrap-Nano");
-  // Battery: ask the central for a 100-200 ms connection interval (ArduinoBLE default 7.5-15 ms), so the radio
-  // wakes ~10x less often while waiting. The ESP32's ArduinoBLE accepts the update. Adds <=0.2 s latency.
-  BLE.setConnectionInterval(80, 160);  // units of 1.25 ms
+  // Battery: the ESP32 hub connects only when it needs an answer (then disconnects and deep-sleeps), so the
+  // Nano mostly advertises. Advertise every 200 ms instead of ArduinoBLE's 100 ms: about half the radio wakeups
+  // while idle, at most +0.2 s for the ESP32 to find it. (A 100-200 ms connection interval was tried 11-26 for a
+  // permanently connected ESP32; removed because with per-event connections it only slows service discovery.)
+  BLE.setAdvertisingInterval(320);  // units of 0.625 ms
   BLE.setAdvertisedService(trapService);
   trapService.addCharacteristic(resultChar);
   trapService.addCharacteristic(triggerChar);

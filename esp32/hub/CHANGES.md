@@ -10,8 +10,8 @@
 
 | 파일 | 원본 | 바꾼 뒤 | 이유 |
 |---|---|---|---|
-| `protocol.h` | 2바이트 명령 `[0x10, 목표 종]`, 2바이트 응답, UUID `54524150-…`, 96×96·90종 전제 | 카메라 Nano UUID, Trigger 값(투표 3장, `B0`/`B1`/`BF`), Result label 상수, `kActionEmpty` 추가. 96×96·arena 상수 제거 | 카메라 Nano는 2분류(쥐/비대상) + 빈 트랩 비교 |
-| `ble_client.*` | 연결 → 2바이트 쓰기 → 2바이트 알림 8초 대기 → `deinit(true)` | 연결 → Trigger 1바이트 → Result 8바이트 대기(투표 25초, 기준 10초) → 끊기. `ble_baseline()`, `ble_shutdown()` 추가. 한 부팅에서 여러 번 사용 가능 | 3장 투표 실측 11~14초라 8초면 항상 실패 |
+| `protocol.h` | 2바이트 명령 `[0x10, 목표 종]`, 2바이트 응답, UUID `54524150-…`, 96×96·90종 전제 | 카메라 Nano UUID, Trigger 값(판정 1장, `B0`/`B1`/`BF`), Result label 상수, `kActionEmpty` 추가. 96×96·arena 상수 제거 | 카메라 Nano는 2분류(쥐/비대상) + 빈 트랩 비교 |
+| `ble_client.*` | 연결 → 2바이트 쓰기 → 2바이트 알림 8초 대기 → `deinit(true)` | 연결 → Trigger 1바이트 → Result 8바이트 대기(판정 12초, 기준 10초) → 끊기. `ble_baseline()`, `ble_shutdown()` 추가. 한 부팅에서 여러 번 사용 가능 | 원본 8초는 찾기·연결 포함이라 빠듯함(1장 판정 실측 약 6초) |
 | `config.h` | `kBleWaitMs = 8000` | `kBleScanMs`, `kBleVoteWaitMs`, `kBleBaselineWaitMs`, `kRefreshSleepSec`(30분), `kSimulate`, `kBaselineOnPowerOn`, `kInstallDelayMs` | |
 | `main.cpp` | 타이머 깸 = 재전송만 | 타이머 깸: 보낼 기록 있으면 재전송, 없으면 Nano 기준 갱신(`B1`). 전원 켬/리셋: 15초 뒤 기준 저장(`B0`). 빈 트랩이면 문 그대로(`stay`). 시뮬레이션 루프 | 기준 사진 기능 |
 | `sleep_ctl.cpp` | 재전송 때만 60초 타이머 | 재전송 60초, 아니면 30분 타이머(갱신용) | Nano는 스스로 안 깸 |
@@ -41,7 +41,7 @@
 
 | 입력 | 동작 |
 |---|---|
-| `e` | 빔 끊김(진입) → Nano 투표 → 문 → 가짜 센서 → 업링크 JSON 출력 |
+| `e` | 빔 끊김(진입) → Nano 1장 판정 → 문 → 가짜 센서 → 업링크 JSON 출력 |
 | `t` | 30분 타이머 깸 → 보낼 기록 있으면 재전송, 없으면 기준 갱신(B1) |
 | `b` / `x` | 기준 저장(B0) / 삭제(BF) |
 | `c` | 가짜 문 닫힘 스위치 토글 |

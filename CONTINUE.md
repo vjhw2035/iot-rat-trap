@@ -83,7 +83,7 @@ arduino-cli compile -u -p /dev/cu.usbmodemXXXX --fqbn arduino:mbed_nano:nano33bl
 | 모델 | ✅ MobileNetV1 α0.25·128, 증류(선생 EfficientNetB0 93.6%) → **검증 INT8 81.2%** (`runs/a025-128-kd-01`) |
 | Nano 추론 | ✅ TFLite Micro, 배포용 1채널 그래프, arena 126KB, 추론 1.3~2.1초 |
 | BLE | ✅ `RatTrap-Nano` Result notify / Trigger write, PC(bleak)로 시험 |
-| 여러 장 투표 | ✅ 기본 3장 평균, 약 9.4초 |
+| 판정 장수 | ✅ 기본 1장(약 6초, 11-26 팀 결정). 2~5장 평균 투표도 가능 |
 | ESP32 수신(5) | ⏸ ESP32 아직 없음 |
 | 빈 트랩 거르기 + 자동 자르기(4-4) | 🔶 펌웨어 구현, 빈 트랩 empty 확인(11-26). 동물 시험·바닥 마스크 남음 |
 | 트랩 실사진(1-3b) | 🕒 문 단 트랩·적외선 조명 생긴 뒤 |
