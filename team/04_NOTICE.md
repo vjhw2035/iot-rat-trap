@@ -16,7 +16,7 @@
 | `other` | 2 | 쥐 아님 | non_rat |
 | `empty` | 0 | 진입 감지됐으나 빈 트랩(오감지) | 진입 없이 환경값만 |
 | `fail` | null | 판정 실패 | unknown |
-| `periodic` | 0 | 30분 주기 전송 | 환경값만 |
+| `periodic` | 0 | 30분 주기 전송, 또는 사람이 문을 연 직후(약 15초 뒤) 상태 전송 | 환경값 + 문 상태 |
 
 - `command`: `hold` / `release` / `stay`. `door`: `open` / `closed` / `between`(→ unknown)
 - `load_g`: 로드셀 보정 전이라 지금은 `null`. 음수는 제외(목록대로)
