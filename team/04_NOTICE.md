@@ -21,7 +21,7 @@
 - `command`: `hold` / `release` / `stay`. `door`: `open` / `closed` / `between`(→ unknown)
 - `load_g`: 로드셀 보정 전이라 지금은 `null`. 음수는 제외(목록대로)
 - `battery_mv`: 아직 항상 `null`
-- **보고 주기 1800초(30분)**: 목록의 600초가 아님. 오프라인 판정은 60~90분 권장
+- **보고 주기 1800초(30분)**: 목록의 600초가 아님. 오프라인 판정도 30분(1800초)
 - ESP32는 `trap/v1/config`를 더 이상 듣지 않음 → 목표 번호를 보내도 무시됨. 대시보드에서 보드로 보내는 신호는 없음
 - `species.py`(목록의 Nano 항목): 따로 없음. Nano 펌웨어(`camera_capture.ino`의 `publishResult`)가 판정을 바로 팀 규칙 2바이트로 바꿔 보내고, ESP32가 위 표의 `species`로 올림 → 중계는 위 표대로만 해석하면 됨
 
