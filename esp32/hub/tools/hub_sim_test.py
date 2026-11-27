@@ -1,7 +1,8 @@
 """Drive the hub in simulation mode (kSimulate = true) over USB serial and print its log.
 
 Usage: python hub_sim_test.py <ESP32 port, e.g. COM8> [commands]
-Default commands 'sebetxeb': status, B0, entry (expect empty), entry, B1 refresh, BF clear, entry, B0 restore.
+Default commands 'sebetxeb': status, entry, B0 save, entry (expect empty), timer wake, BF clear, entry, B0 save.
+Other hub commands: o = door opened by a person, c = toggle door switch, h = help.
 Needs pyserial.
 """
 import sys
