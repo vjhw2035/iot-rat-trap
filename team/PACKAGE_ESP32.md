@@ -8,8 +8,6 @@
 | 경로 | 내용 |
 |---|---|
 | `hub/` | **보드에 올리는 허브 코드**(`hub.ino`로 열기, 코드는 `main.cpp` 등). `CHANGES.md` = 자세한 변경·시험 기록, `tools/hub_sim_test.py` = 시뮬레이션 시험 |
-| `trap_esp32_example/` | ArduinoBLE로 Nano와 통신하는 예제·모듈(`nano_link`) — 허브와 별개의 참고용 |
-| `ESP32_INTERFACE.md`, `README.md` | Nano와의 BLE 규약, 기준 사진 명령 설명 |
 
 ## 올리는 방법
 

@@ -1,8 +1,9 @@
 """Build the team zip from the git-tracked files of this repo.
 
     py -3.12 team/make_team_packages.py [out_dir]     (default: ../handoff next to the repo)
-Layout: RatTrap/{01..04 md, Nano/ (= camera/), ESP32/ (= esp32/)}; each board folder gets SETUP.md.
-Only committed files go in (no photos, caches, local settings or the original hub code). Paths use "/" so the zip opens on Mac too.
+Layout: RatTrap/{01..04 md, Nano/ (= camera/), ESP32/hub/ (= esp32/hub/)}; each board folder gets SETUP.md.
+Only committed files go in (no photos, caches or local settings). The original hub code, the nano_link example
+and its docs stay in the repo only. Paths use "/" so the zip opens on Mac too.
 """
 import subprocess
 import sys
@@ -15,7 +16,7 @@ OUT = Path(sys.argv[1]) if len(sys.argv) > 1 else REPO.parent / "handoff"
 NAME = f"RatTrap_{date.today():%Y%m%d}.zip"
 TOP = "RatTrap"
 DOCS = ["team/01_NANO.md", "team/02_ESP32.md", "team/03_TODO.md", "team/04_NOTICE.md"]
-BOARDS = {"camera/": ("Nano", "team/PACKAGE_NANO.md"), "esp32/": ("ESP32", "team/PACKAGE_ESP32.md")}
+BOARDS = {"camera/": ("Nano", "team/PACKAGE_NANO.md"), "esp32/hub/": ("ESP32/hub", "team/PACKAGE_ESP32.md")}
 
 tracked = subprocess.run(["git", "ls-files"], cwd=REPO, capture_output=True, text=True, check=True).stdout.split("\n")
 OUT.mkdir(exist_ok=True)
@@ -23,9 +24,9 @@ with zipfile.ZipFile(OUT / NAME, "w", zipfile.ZIP_DEFLATED) as z:
     for doc in DOCS:
         z.write(REPO / doc, f"{TOP}/{Path(doc).name}")
     for src, (dst, setup) in BOARDS.items():
-        z.write(REPO / setup, f"{TOP}/{dst}/SETUP.md")
+        z.write(REPO / setup, f"{TOP}/{dst.split('/')[0]}/SETUP.md")
         for f in tracked:
-            if f.startswith(src) and "/photos/" not in f and "hub_original" not in f:
+            if f.startswith(src) and "/photos/" not in f:
                 z.write(REPO / f, f"{TOP}/{dst}/{f[len(src):]}")
 with zipfile.ZipFile(OUT / NAME) as z:
     print(f"{OUT / NAME}: {len(z.namelist())} files, {(OUT / NAME).stat().st_size / 1e6:.1f} MB, corrupt: {z.testzip()}")
