@@ -15,7 +15,7 @@
 1. Arduino IDE 2 → 보드 매니저에서 **Arduino ESP32 Boards 2.0.18-arduino.5** (Windows는 설치 때 나오는 DFU 드라이버 설치 허용)
 2. 라이브러리 매니저에서 **PubSubClient 2.8.0**
 3. `hub/hub.ino` 열고 보드 "Arduino Nano ESP32" → 업로드
-4. 지금은 **시뮬레이션 모드**(`config.h`의 `kSimulate = true`): 센서·서보·Wi-Fi 없이 시리얼(115200)로 `e`(진입) `o`(문 엶) `t`(타이머) `b`/`x`(기준 저장·삭제) `c`(문 스위치) `s`(상태). 또는 `python hub/tools/hub_sim_test.py <포트>`
+4. 지금은 **시뮬레이션 모드**(`config.h`의 `kSimulate = true`): 센서·서보·Wi-Fi 없이 시리얼(115200)로 `e`(진입) `o`(문 엶) `t`(타이머) `b`/`x`(기준 저장·삭제) `c`(문 스위치) `s`(상태). 또는 `python hub/tools/hub_sim_test.py COM8`(포트 번호는 장치 관리자에서 확인)
 
 ## 실제 운용 전
 

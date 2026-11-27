@@ -1,15 +1,17 @@
 """Drive the hub in simulation mode (kSimulate = true) over USB serial and print its log.
 
-Usage: python hub_sim_test.py [ESP32 port] [commands]
+Usage: python hub_sim_test.py <ESP32 port, e.g. COM8> [commands]
 Default commands 'sebetxeb': status, B0, entry (expect empty), entry, B1 refresh, BF clear, entry, B0 restore.
-Needs pyserial. Find the ESP32 port with: ls /dev/cu.usbmodem*  (Windows: COMx)
+Needs pyserial.
 """
 import sys
 import time
 
 import serial
 
-PORT = sys.argv[1] if len(sys.argv) > 1 else '/dev/cu.usbmodem206EF132F2BC2'
+if len(sys.argv) < 2:
+    sys.exit(__doc__)
+PORT = sys.argv[1]
 CMDS = sys.argv[2] if len(sys.argv) > 2 else 'sebetxeb'
 STOP = ('sleep(sim)', 'baseline save:', 'baseline clear:', 'baseline refresh:', 'SIM: boots', 'SIM: door')
 

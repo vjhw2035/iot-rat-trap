@@ -75,7 +75,7 @@ def main(argv=None):
     from PIL import Image
 
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--port", help="e.g. COM5 or /dev/cu.usbmodem...")
+    parser.add_argument("--port", help="e.g. COM5")
     parser.add_argument("--out", type=Path, default=Path(__file__).resolve().parent / "photos")
     parser.add_argument("--show", action="store_true", help="Open the saved photo")
     parser.add_argument("--gray", action="store_true",
