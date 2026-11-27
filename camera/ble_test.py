@@ -2,7 +2,7 @@
 Usage: py -3.12 ble_test.py [count] [shots]   (shots 1..5 per vote; needs `pip install bleak`)
        py -3.12 ble_test.py baseline          (Trigger 0xB0: store the current view as the empty-trap baseline)
        py -3.12 ble_test.py clear             (Trigger 0xBF: forget the baseline)
-On the Mac run it from the Terminal app (run_ble_test.command): inside Claude macOS kills it (Bluetooth permission)."""
+On the Mac run it from the Terminal app (needs Bluetooth permission)."""
 import asyncio, struct, sys, time
 from bleak import BleakClient, BleakScanner
 RESULT = "def84749-e8b0-4a99-9346-7d8c5a387aae"; TRIGGER = "a09c821f-8dab-418e-99b7-1cfcb3621cce"

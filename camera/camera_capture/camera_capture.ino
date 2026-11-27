@@ -253,7 +253,7 @@ bool captureModelInput(const Roi& roi) {
   return outY == OUT;
 }
 
-// ---- Empty-trap check and auto crop (ROADMAP 4-4) ----
+// ---- Empty-trap check and auto crop ----
 // A 40x30 gray thumbnail of the whole QVGA frame (8x8 pixel cells) is compared with a baseline thumbnail
 // of the empty trap. Cells that changed (after removing the overall brightness change) and have a changed
 // neighbour mark "something is here"; the model then sees a square crop around them instead of the
@@ -586,7 +586,7 @@ bool initializeModel() {
   return true;
 }
 
-// BLE (ROADMAP 4-3). Peripheral "RatTrap-Nano"; the ESP32 (central) subscribes to Result.
+// BLE. Peripheral "RatTrap-Nano"; the ESP32 (central) subscribes to Result.
 // Result: 2 bytes = action, species (team rule 11-27; was 8 bytes with seq/score/ms/votes - timing is the ESP32's):
 //   empty 0xFE/0, rat 0x01/1, not a rat 0x00/2, failure (camera/model error) 0xFE/0xFF.
 //   Baseline replies echo the trigger: 0xB0/mean brightness, 0xBF/0, 0xB1/1 adopted or 0 kept.

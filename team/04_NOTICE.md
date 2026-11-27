@@ -29,10 +29,10 @@
 
 ## ESP32 담당
 
-- 원본(`esp32/hub_original_20261126`) 대신 **`esp32/hub`를 올려야** 위 형식·ID·기능이 적용됨. 수정 내역은 `02_ESP32.md`
+- 팀원 원본 대신 **`ESP32/hub`를 올려야** 위 형식·ID·기능이 적용됨. 수정 내역은 `02_ESP32.md`
 - 목록 항목 중 **이미 처리된 것**: TRAP-01, 쥐 가둔 뒤 빔 재차단, 주기 전송(30분). **해당 없음**: `kDefaultTargetClass`·NVS 목표 번호(코드에서 제거됨, 원본을 올린 적 있는 보드도 지금 허브는 그 값을 읽지 않음)
 - **남은 것**: Wi-Fi 설정(비밀번호 커밋 금지), 로드셀 보정, 실제 운용 전 `kSimulate = false`
-- Nano와 BLE 규약(직접 구현할 때): 서비스 `b4b64077-bf37-4822-ad6b-775bbddd369f`, Result(알림 2바이트) `def84749-e8b0-4a99-9346-7d8c5a387aae`, Trigger(쓰기 1바이트) `a09c821f-8dab-418e-99b7-1cfcb3621cce`. 자세한 것 `esp32/ESP32_INTERFACE.md`
+- Nano와 BLE 규약(직접 구현할 때): 서비스 `b4b64077-bf37-4822-ad6b-775bbddd369f`, Result(알림 2바이트) `def84749-e8b0-4a99-9346-7d8c5a387aae`, Trigger(쓰기 1바이트) `a09c821f-8dab-418e-99b7-1cfcb3621cce`. 값은 `ESP32/hub/protocol.h`, 응답 표는 `02_ESP32.md` 1절
 - 업로드: Windows는 Nano ESP32 DFU 드라이버 필요(코어 폴더 `post_install.bat`을 관리자 권한으로)
 
 ## Nano 쪽에서 알려 둘 것

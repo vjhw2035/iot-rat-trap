@@ -3,7 +3,7 @@
 // Types used in function signatures live here: the Arduino builder inserts auto-generated
 // prototypes near the top of the .ino, before any type defined inside it.
 
-// Square crop in QVGA pixels plus how it was chosen (ROADMAP 4-4).
+// Square crop in QVGA pixels plus how it was chosen.
 struct Roi {
   uint16_t x, y, side;
   int16_t changed;   // changed thumbnail cells (-1: no baseline, check off)
