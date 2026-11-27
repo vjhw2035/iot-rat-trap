@@ -2,7 +2,7 @@
 
     py -3.12 team/make_team_packages.py [out_dir]     (default: ../handoff next to the repo)
 Layout: RatTrap/{01..04 md, Nano/ (= camera/), ESP32/ (= esp32/)}; each board folder gets SETUP.md.
-Only committed files go in (no photos, caches or local settings). Paths use "/" so the zip opens on Mac too.
+Only committed files go in (no photos, caches, local settings or the original hub code). Paths use "/" so the zip opens on Mac too.
 """
 import subprocess
 import sys
@@ -25,7 +25,7 @@ with zipfile.ZipFile(OUT / NAME, "w", zipfile.ZIP_DEFLATED) as z:
     for src, (dst, setup) in BOARDS.items():
         z.write(REPO / setup, f"{TOP}/{dst}/SETUP.md")
         for f in tracked:
-            if f.startswith(src) and "/photos/" not in f:
+            if f.startswith(src) and "/photos/" not in f and "hub_original" not in f:
                 z.write(REPO / f, f"{TOP}/{dst}/{f[len(src):]}")
 with zipfile.ZipFile(OUT / NAME) as z:
     print(f"{OUT / NAME}: {len(z.namelist())} files, {(OUT / NAME).stat().st_size / 1e6:.1f} MB, corrupt: {z.testzip()}")

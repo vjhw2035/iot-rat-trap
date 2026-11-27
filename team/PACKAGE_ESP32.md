@@ -1,6 +1,6 @@
 # ESP32 허브 — 설치·구성
 
-쥐 분류 트랩의 허브(Arduino Nano ESP32) 코드입니다. 팀원 원본을 카메라 Nano에 맞게 고친 것과 원본을 함께 넣었습니다.
+쥐 분류 트랩의 허브(Arduino Nano ESP32) 코드입니다. 팀원 원본을 카메라 Nano에 맞게 고친 것입니다(원본은 저장소에만 보관).
 2026-11-27 기준, 원본 저장소 `iot-rat-trap`(비공개) `esp32/` 폴더에서 묶음. 원본 대비 수정 내역과 기능 정리는 상위 폴더 `02_ESP32.md`.
 
 ## 들어 있는 것
@@ -8,7 +8,6 @@
 | 경로 | 내용 |
 |---|---|
 | `hub/` | **보드에 올리는 허브 코드**(`hub.ino`로 열기, 코드는 `main.cpp` 등). `CHANGES.md` = 자세한 변경·시험 기록, `tools/hub_sim_test.py` = 시뮬레이션 시험 |
-| `hub_original_20261126/` | 팀원 원본 그대로(비교용, 올리지 않음) |
 | `trap_esp32_example/` | ArduinoBLE로 Nano와 통신하는 예제·모듈(`nano_link`) — 허브와 별개의 참고용 |
 | `ESP32_INTERFACE.md`, `README.md` | Nano와의 BLE 규약, 기준 사진 명령 설명 |
 
