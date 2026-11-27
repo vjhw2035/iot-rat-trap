@@ -1,7 +1,8 @@
-"""Build the two team zips (Nano camera / ESP32 hub) from the git-tracked files of this repo.
+"""Build the team zip from the git-tracked files of this repo.
 
     py -3.12 team/make_team_packages.py [out_dir]     (default: ../handoff next to the repo)
-Only committed files go in (no photos, caches or local settings). Paths use "/" so the zips open on Mac too.
+Layout: RatTrap/{01..04 md, Nano/ (= camera/), ESP32/ (= esp32/)}; each board folder gets SETUP.md.
+Only committed files go in (no photos, caches or local settings). Paths use "/" so the zip opens on Mac too.
 """
 import subprocess
 import sys
@@ -11,24 +12,20 @@ from pathlib import Path
 
 REPO = Path(__file__).resolve().parents[1]
 OUT = Path(sys.argv[1]) if len(sys.argv) > 1 else REPO.parent / "handoff"
-STAMP = date.today().strftime("%Y%m%d")
-PACKAGES = {
-    f"RatTrap_Nano_{STAMP}.zip": ("Nano_camera", "team/PACKAGE_NANO.md",
-                                  ["team/01_NANO.md", "team/03_TODO.md", "team/04_NOTICE.md"], "camera/"),
-    f"RatTrap_ESP32_{STAMP}.zip": ("ESP32_hub", "team/PACKAGE_ESP32.md",
-                                   ["team/02_ESP32.md", "team/03_TODO.md", "team/04_NOTICE.md"], "esp32/"),
-}
+NAME = f"RatTrap_{date.today():%Y%m%d}.zip"
+TOP = "RatTrap"
+DOCS = ["team/01_NANO.md", "team/02_ESP32.md", "team/03_TODO.md", "team/04_NOTICE.md"]
+BOARDS = {"camera/": ("Nano", "team/PACKAGE_NANO.md"), "esp32/": ("ESP32", "team/PACKAGE_ESP32.md")}
 
 tracked = subprocess.run(["git", "ls-files"], cwd=REPO, capture_output=True, text=True, check=True).stdout.split("\n")
 OUT.mkdir(exist_ok=True)
-for name, (top, readme, docs, folder) in PACKAGES.items():
-    files = [f for f in tracked if f.startswith(folder) and "/photos/" not in f]
-    with zipfile.ZipFile(OUT / name, "w", zipfile.ZIP_DEFLATED) as z:
-        z.write(REPO / readme, f"{top}/README.md")
-        for doc in docs:
-            z.write(REPO / doc, f"{top}/{Path(doc).name}")
-        for f in files:
-            z.write(REPO / f, f"{top}/{f}")
-    with zipfile.ZipFile(OUT / name) as z:
-        bad = z.testzip()
-        print(f"{OUT / name}: {len(z.namelist())} files, {(OUT / name).stat().st_size / 1e6:.1f} MB, corrupt: {bad}")
+with zipfile.ZipFile(OUT / NAME, "w", zipfile.ZIP_DEFLATED) as z:
+    for doc in DOCS:
+        z.write(REPO / doc, f"{TOP}/{Path(doc).name}")
+    for src, (dst, setup) in BOARDS.items():
+        z.write(REPO / setup, f"{TOP}/{dst}/SETUP.md")
+        for f in tracked:
+            if f.startswith(src) and "/photos/" not in f:
+                z.write(REPO / f, f"{TOP}/{dst}/{f[len(src):]}")
+with zipfile.ZipFile(OUT / NAME) as z:
+    print(f"{OUT / NAME}: {len(z.namelist())} files, {(OUT / NAME).stat().st_size / 1e6:.1f} MB, corrupt: {z.testzip()}")
