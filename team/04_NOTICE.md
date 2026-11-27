@@ -23,7 +23,7 @@
 - `battery_mv`: 아직 항상 `null`
 - **보고 주기 1800초(30분)**: 목록의 600초가 아님. 오프라인 판정은 60~90분 권장
 - ESP32는 `trap/v1/config`를 더 이상 듣지 않음 → 목표 번호를 보내도 무시됨. 대시보드에서 보드로 보내는 신호는 없음
-- `species.py`: 목록에는 Nano 담당으로 적혀 있지만 Nano·ESP32 저장소에는 없음. Pi 쪽 파일이면 번호를 1 rat / 2 non_rat / 0 / null로
+- `species.py`(목록의 Nano 항목): 따로 없음. Nano 펌웨어(`camera_capture.ino`의 `publishResult`)가 판정을 바로 팀 규칙 2바이트로 바꿔 보내고, ESP32가 위 표의 `species`로 올림 → 중계는 위 표대로만 해석하면 됨
 
 **2. 아직 실제 MQTT로 보낸 적 없음**: Wi-Fi 미설정. JSON 형식은 시뮬레이션 출력으로만 확인. 중계 프로그램은 위 예시로 모의 메시지 시험 권장
 

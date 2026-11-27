@@ -28,14 +28,13 @@
 |---|---|---|
 | Pi IP 192.168.0.10 고정, mosquitto(1883, 익명, 내부망) | Pi/서버 | ESP32 설정값과 같음 |
 | MQTT → HTTP 중계 프로그램 + 자동 실행 | Pi/서버 | `04_NOTICE.md`의 형식대로 |
-| `species.py` 번호 변경(1/2/0/null) | Pi/서버? | 목록엔 Nano 담당이지만 Nano·ESP32 코드엔 없음 — 실제 위치 확인 필요 |
 | eCO2·TVOC 저장·조회, TRAP-01·z-kitchen·장치 토큰 등록 | Pi/서버 | |
 | 보고 주기 **1800초**(30분), 오프라인 판정 60~90분 | Pi/서버 | 목록의 600초에서 바뀜 |
 | `config.js`(apiBase "/", realTrapIds ["TRAP-01"]), 지도 좌표, eCO2·TVOC 표시 | 대시보드 | |
 
 ## 결정된 것 (다시 논의 안 해도 됨)
 
-- 분류 번호: 팀 규칙 2바이트 `[action, species]`, 업링크 `species` 1/2/0/null
+- 분류 번호: 팀 규칙 2바이트 `[action, species]`, 업링크 `species` 1/2/0/null. 목록의 `species.py` 번호 변경은 Nano 펌웨어가 직접 2바이트로 보내는 것으로 처리됨(별도 `species.py` 없음)
 - 트랩 ID `TRAP-01`, 주기 전송 30분
 - 대시보드에서 기준 초기화 기능은 넣지 않음(흔들기·문 열기·리셋으로 대신)
 - 30분 기준 갱신 대신 IMU 이동 감지, 흔든 뒤 15초
