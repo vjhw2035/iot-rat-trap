@@ -12,11 +12,10 @@
 |---|---|---|---|
 | `protocol.h` | 2바이트 명령 `[0x10, 목표 종]`, 2바이트 응답, UUID `54524150-…`, 96×96·animals-90 90종(목표 기본 68 = rat) | 카메라 Nano UUID, Trigger 값(판정 1장, `B0`/`B1`/`BF`), **응답 2바이트 `[action, species]` 팀 규칙(11-27)**: 빈 트랩 `0xFE/0`, 쥐 `0x01/1`, 쥐 아님 `0x00/2`, 실패 `0xFE/0xFF` (`kSpecies*`). 90종 번호·목표 종·96×96·arena 상수 제거 | 카메라 Nano는 2분류 + 빈 트랩 비교 |
 | `ble_client.*` | 연결 → 2바이트 쓰기 → 2바이트 알림 8초 대기 → `deinit(true)` | 연결 → Trigger 1바이트 → Result 2바이트 대기(판정 12초, 기준 10초) → 끊기(11-26엔 8바이트, 11-27 팀 규칙으로 2바이트). `ble_ask(reply)`는 목표 종 인자 없이 `{action, species}`를 돌려줌. `ble_baseline()`, `ble_shutdown()` 추가. 한 부팅에서 여러 번 사용 가능 | 원본 8초는 찾기·연결 포함이라 빠듯함(1장 판정 실측 약 6초) |
-| `config.h` | `kBleWaitMs = 8000`, `kConfigWaitMs = 500` | `kBleScanMs`, `kBleVoteWaitMs`, `kBleBaselineWaitMs`, ~~`kRefreshSleepSec`(30분)~~(11-27 제거), `kSimulate`, `kBaselineOnPowerOn`, `kInstallDelayMs`. `kConfigWaitMs` 제거 | |
+| `config.h` | `kBleWaitMs = 8000`, `kConfigWaitMs = 500` | `kBleScanMs`, `kBleVoteWaitMs`, `kBleBaselineWaitMs`, ~~`kRefreshSleepSec`(30분)~~(11-27 제거), `kBaselineOnPowerOn`, `kInstallDelayMs`. `kConfigWaitMs` 제거 | |
 | `main.cpp` | 타이머 깸 = 재전송만 | 타이머 깸: 재전송만(11-27, 원본과 같음 — 이전엔 기록 없으면 `B1`). 전원 켬/리셋: 15초 뒤 기준 저장(`B0`). 빈 트랩이면 문 그대로(`stay`). 시뮬레이션 루프 | 기준 사진 기능 |
 | `sleep_ctl.cpp` | 재전송 때만 60초 타이머 | 원본과 같게 되돌림(11-27): 재전송 60초만. 30분 갱신 타이머는 Nano IMU 이동 감지로 대체 | |
 | `uplink.*` | result: target / other / fail, `species`(animals-90 번호), 보낸 뒤 `trap/v1/config` 0.5초 듣고 `targetClass`를 NVS에 저장 | result에 `empty` 추가, **`species`는 팀 규칙 번호(1 쥐 / 2 쥐 아님 / 0 빈 트랩 / null 실패)** (11-26엔 `class` 문자열이었다가 11-27 되돌림), `targetClass` 수신·저장 제거(업링크 0.5초 단축). 시뮬레이션이고 Wi-Fi 미설정이면 JSON 출력만 | 2분류: 목표는 항상 쥐 |
-| `door.*`, `sensors.cpp` | | 시뮬레이션일 때 가짜 문 스위치·센서 값 | 센서 미연결 상태 시험 |
 | `break_beam.*` | | 변경 없음 | |
 
 ## 판정 → 문 → 업링크
@@ -38,24 +37,15 @@
 - **기준 저장(`B0`) 시점 (11-26 결정: 이대로 유지)**: 깨어난 원인이 `UNDEFINED`(전원 켬·리셋 버튼·전압 저하·오류 재시작)일 때 15초 뒤 저장. 빔(`EXT0`)·타이머(`TIMER`)로 깨어날 때는 저장하지 않음. 설치 절차: 트랩을 비운 채 설치 → ESP32 리셋 → 15초 안에 화면에서 벗어나기. 알고 있는 약점: 동물이 갇힌 상태에서 전압 저하·오류로 재시작하면 그 상태가 기준이 됨(필요하면 `esp_reset_reason()`으로 리셋 버튼일 때만 저장하도록 바꿀 수 있음, `kBaselineOnPowerOn`).
 - **문이 카메라에 보이는지**: 문이 열린 상태와 닫힌 상태가 카메라에 다르게 보이면, 기준을 찍을 때의 문 상태와 진입 때 문 상태가 같아야 빈 트랩 판정이 맞습니다.
 
-## 시뮬레이션 모드 (`config.h` `kSimulate = true`, 현재 켜짐)
+## 실제 부품 모드 (11-29: 시뮬레이션 모드 삭제)
 
-딥슬립 대신 시리얼(115200) 명령을 기다리고, Wi-Fi가 `CHANGE_ME`면 업링크 JSON을 출력만 합니다.
-`kFakeSensors = false`(기본, 11-29)면 실제 빔(D7)·문 스위치(D2)·센서를 읽고, 실제 빔이 끊기면 진입으로 처리합니다. `true`면 부품 없이 가짜 값. 서보는 둘 다 실제로 움직입니다.
+`kSimulate`·가짜 센서 값·시리얼 명령·`tools/hub_sim_test.py`를 뺐습니다. 이제 항상 실제 빔(D7)·문 스위치(D2)·서보(D6)·센서를 쓰고 딥슬립합니다. 아래 시험 기록 중 "시뮬레이션"은 그때 상태입니다.
 
-| 입력 | 동작 |
-|---|---|
-| `e` | 빔 끊김(진입) → Nano 1장 판정 → 문 → 가짜 센서 → 업링크 JSON 출력 |
-| `t` | 타이머 깸 → 보낼 기록 있으면 재전송(11-27부터 기준 갱신 없음) |
-| `b` / `x` | 기준 저장(B0) / 삭제(BF) |
-| `c` | 가짜 문 닫힘 스위치 토글 |
-| `s` | 상태 출력 |
-| `u` / `k` | 서보로 문 열기 / 닫기 (서보 점검) |
-| `r` | 센서 한 번 읽기 (응답 없는 센서는 `no reply`, HX711 원값 포함) |
-| `i` | I2C 장치 찾기 (BH1750 0x23, AHT20 0x38, SGP30 0x58) |
-| `w` | 빔·문 스위치 핀 상태 |
-
-로드셀 그램은 `kLoadScale` 보정 전까지 안 나옵니다(`r`의 원값으로 보정). 실제 운용 전 `kSimulate = false`, `kWifiSsid`/`kWifiPass` 설정(진짜 비밀번호는 커밋하지 말 것).
+- **전원 켬/리셋 때 부품 점검**: 시리얼 모니터(115200)에 I2C 장치 목록(BH1750 0x23, AHT20 0x38, SGP30 0x58), HX711 원값, 각 센서 값 또는 `no reply`, 빔·문 스위치 핀 상태를 한 번 출력합니다. 서보는 움직이지 않습니다.
+- **서보는 Nano 판정이 쥐(닫기)·비대상(열기)일 때만** 움직입니다. 빈 트랩·실패면 그대로입니다.
+- 딥슬립에서 깨면 USB 시리얼이 다시 연결되므로 그사이 로그 일부는 안 보일 수 있습니다.
+- Wi-Fi가 `CHANGE_ME`면 전송은 8초 뒤 실패 → 60초 간격 3회 재시도. `kWifiSsid`/`kWifiPass`는 보드에 올릴 때만 넣고 커밋하지 않습니다.
+- 로드셀 그램은 `kLoadScale` 보정 전까지 안 보냅니다(점검 출력의 원값으로 보정).
 
 ## 실보드 시험 (11-26 밤, 시뮬레이션 모드)
 
