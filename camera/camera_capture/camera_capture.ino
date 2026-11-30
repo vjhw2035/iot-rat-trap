@@ -263,6 +263,10 @@ const uint16_t THUMB_BYTES = TW * TH;
 const uint8_t CELL_DIFF = 20;     // cell changed if |difference - offset| > this (0..255). Tune with 'D'.
 const uint8_t MIN_CELLS = 3;      // fewer changed cells -> empty
 const uint8_t ROI_MARGIN = 3;     // cells added on each side of the changed box
+// Bottom thumbnail rows left out of the crop choice (not of the empty check). 11-30: the trap's front bar and
+// floor shadow in the bottom rows joined the rat's blob and widened the crop; PC replay of the saved photos:
+// 0 rows -> rat 0.05, 3 rows -> 0.59 (160px crop around the rat), 4-5 rows -> 0.49.
+const uint8_t FLOOR_SKIP_ROWS = 3;
 const uint16_t MIN_ROI = 160;     // crop side limits in QVGA pixels; >= 128 so the crop is never upscaled
 const uint16_t MAX_ROI = SRC_H;   // (PC test 11-26: tight crops upscaled 3x misclassified)
 const uint32_t BASELINE_MAGIC = 0x52544231;  // "RTB1"
@@ -338,8 +342,9 @@ bool findChange(Roi& roi) {
   for (int cy = 0; cy < TH; ++cy) {
     for (int cx = 0; cx < TW; ++cx) {
       bool keep = on(cx, cy) && (on(cx - 1, cy) || on(cx + 1, cy) || on(cx, cy - 1) || on(cx, cy + 1));
-      blob[cy * TW + cx] = keep ? 255 : 0;  // 255 = kept, not yet assigned
       if (keep) ++roi.changed;
+      // 255 = kept, not yet assigned. Floor rows count as changed but never start or join a crop blob.
+      blob[cy * TW + cx] = keep && cy < TH - FLOOR_SKIP_ROWS ? 255 : 0;
     }
   }
   if (roi.changed < MIN_CELLS) return false;
@@ -378,6 +383,17 @@ bool findChange(Roi& roi) {
     if (score > bestScore) {
       bestScore = score;
       x0 = bx0; y0 = by0; x1 = bx1; y1 = by1;
+    }
+  }
+  if (x1 < 0) {  // only floor rows changed: crop around those cells
+    for (int cy = TH - FLOOR_SKIP_ROWS; cy < TH; ++cy) {
+      for (int cx = 0; cx < TW; ++cx) {
+        if (!on(cx, cy)) continue;
+        if (x1 < 0 || cx < x0) x0 = cx;
+        if (cx > x1) x1 = cx;
+        if (y1 < 0 || cy < y0) y0 = cy;
+        if (cy > y1) y1 = cy;
+      }
     }
   }
   if (roi.changed < MIN_CELLS) return false;
