@@ -33,6 +33,7 @@
 | `backgrounds/bg3_angle3_192035.jpg` | 배경 | (80,110,190,160) — 위에서 내려다봄, 바닥 철망 |
 | `backgrounds/bg4_final_192207.jpg` | 배경 (**최종 각도**) | (55,135,230,240) — 위에서, 그릇 앞쪽 크게 |
 | `backgrounds/bg5_final_201900.jpg` | 배경 (최종 각도, 11-30 20:19 추가) | (55,140,235,240) — bg4와 같은 각도, 트랩 밖 장면 다름(의자·물건) |
+| `backgrounds/bg6_final_202504.jpg` | 배경 (최종 각도, 11-30 20:25) | (60,140,238,240) — 트랩 밖 장면 또 다름(뒤 선반, 오른쪽 상자) |
 | `toy_rat/angle2_front_184446.jpg` | 실사진 확인용 | bg2 장면 + 쥐 모형 정면 |
 | `toy_rat/final_behind_bowl_192305.jpg` | 실사진 확인용 | bg4 장면, 그릇 뒤 |
 | `toy_rat/final_in_bowl_back_192458.jpg` | 실사진 확인용 | bg4 장면, 그릇 안 등 |
