@@ -15,7 +15,7 @@ REPO = Path(__file__).resolve().parents[1]
 OUT = Path(sys.argv[1]) if len(sys.argv) > 1 else REPO.parent / "handoff"
 NAME = f"RatTrap_{date.today():%Y%m%d}.zip"
 TOP = "RatTrap"
-DOCS = ["team/01_NANO.md", "team/02_ESP32.md", "team/03_TODO.md", "team/04_NOTICE.md"]
+DOCS = ["team/01_NANO.md", "team/02_ESP32.md", "team/03_TODO.md", "team/04_NOTICE.md", "team/05_MODEL.md"]
 BOARDS = {"camera/": ("Nano", "team/PACKAGE_NANO.md"), "esp32/hub/": ("ESP32/hub", "team/PACKAGE_ESP32.md")}
 # Repo-only: work logs and personal/dev tools (Mac launcher, Spyder entry, unit tests, TF-based PC inference)
 EXCLUDE = {"camera/HANDOFF.md", "camera/spyder_capture.py", "camera/run_ble_test.command", "camera/test_capture.py",

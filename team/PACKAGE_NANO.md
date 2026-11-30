@@ -9,6 +9,7 @@
 |---|---|
 | `camera_capture/` | **보드에 올리는 펌웨어**. 판정 모델 `model_data.cpp` 포함(synth-01) |
 | `camera_diagnostic/` | 카메라 SPI 연결 점검용(촬영 기능 없음). 배선을 의심할 때만 올리고, 끝나면 `camera_capture` 다시 올리기 |
+| `camera_stage_test/` | (11-30) 촬영 단계별 점검: SPI 읽기 → 센서 리셋 → 촬영·사진 크기 → 사진 데이터. 올린 뒤 시리얼 모니터(115200)에 `T`. ID는 읽히는데 사진이 안 찍힐 때 어느 단계가 문제인지 확인. 끝나면 `camera_capture` 다시 올리기 |
 | `libraries/` | 쓰는 라이브러리 3개 zip(버전 고정): Arducam_Mega 3.0.0(필요 부분만), Chirale_TensorFLowLite 2.0.0, ArduinoBLE 2.1.1 |
 | `capture.py` | USB로 촬영·보드 추론·기준 사진 저장/삭제 (PC ↔ Nano) |
 | `ble_test.py` | PC가 ESP32 대신 BLE로 Nano에 판정·기준 명령을 보내는 시험 |
