@@ -327,17 +327,57 @@ bool findChange(Roi& roi) {
     uint16_t i = cy * TW + cx;
     return (bits[i >> 3] >> (i & 7)) & 1;
   };
-  int x0 = TW, y0 = TH, x1 = -1, y1 = -1;
+  // Keep cells with a changed 4-neighbour (isolated cells are usually noise), then group them into
+  // 4-connected blobs and crop around the blob with the largest summed difference (11-30). Before, the crop
+  // covered every changed cell, so small changes spread over the frame (outside view through the mesh,
+  // light) made it the full frame height and a clearly visible toy rat scored 0.03; a crop around the
+  // rat alone scored 0.85 on the PC with the same model.
+  static uint8_t blob[THUMB_BYTES];     // 0 = not kept, else blob number (1..255)
+  static uint16_t stack[THUMB_BYTES];
   roi.changed = 0;
   for (int cy = 0; cy < TH; ++cy) {
     for (int cx = 0; cx < TW; ++cx) {
-      // Isolated cells are usually noise; keep cells with a changed 4-neighbour.
-      if (!on(cx, cy) || !(on(cx - 1, cy) || on(cx + 1, cy) || on(cx, cy - 1) || on(cx, cy + 1))) continue;
-      ++roi.changed;
-      if (cx < x0) x0 = cx;
-      if (cx > x1) x1 = cx;
-      if (cy < y0) y0 = cy;
-      if (cy > y1) y1 = cy;
+      bool keep = on(cx, cy) && (on(cx - 1, cy) || on(cx + 1, cy) || on(cx, cy - 1) || on(cx, cy + 1));
+      blob[cy * TW + cx] = keep ? 255 : 0;  // 255 = kept, not yet assigned
+      if (keep) ++roi.changed;
+    }
+  }
+  if (roi.changed < MIN_CELLS) return false;
+  auto cellDiff = [&](uint16_t i) -> uint16_t {
+    return abs((int)thumb[i] - (int)baseline.thumb[i] - roi.offset);
+  };
+  uint32_t bestScore = 0;
+  int x0 = 0, y0 = 0, x1 = -1, y1 = -1;
+  uint8_t next = 1;
+  for (uint16_t start = 0; start < THUMB_BYTES; ++start) {
+    if (blob[start] != 255) continue;
+    uint8_t id = next < 254 ? next++ : 254;
+    uint32_t score = 0;
+    int bx0 = TW, by0 = TH, bx1 = -1, by1 = -1;
+    uint16_t top = 0;
+    stack[top++] = start;
+    blob[start] = id;
+    while (top) {
+      uint16_t i = stack[--top];
+      int cx = i % TW, cy = i / TW;
+      score += cellDiff(i);
+      if (cx < bx0) bx0 = cx;
+      if (cx > bx1) bx1 = cx;
+      if (cy < by0) by0 = cy;
+      if (cy > by1) by1 = cy;
+      const int nx[4] = {cx - 1, cx + 1, cx, cx};
+      const int ny[4] = {cy, cy, cy - 1, cy + 1};
+      for (int k = 0; k < 4; ++k) {
+        if (nx[k] < 0 || ny[k] < 0 || nx[k] >= TW || ny[k] >= TH) continue;
+        uint16_t j = ny[k] * TW + nx[k];
+        if (blob[j] != 255) continue;
+        blob[j] = id;
+        stack[top++] = j;
+      }
+    }
+    if (score > bestScore) {
+      bestScore = score;
+      x0 = bx0; y0 = by0; x1 = bx1; y1 = by1;
     }
   }
   if (roi.changed < MIN_CELLS) return false;
