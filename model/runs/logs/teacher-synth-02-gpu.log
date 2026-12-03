@@ -1,0 +1,72 @@
+2026-11-30 20:35:36.084944: E external/local_xla/xla/stream_executor/cuda/cuda_fft.cc:477] Unable to register cuFFT factory: Attempting to register factory for plugin cuFFT when one has already been registered
+WARNING: All log messages before absl::InitializeLog() is called are written to STDERR
+E0000 00:00:1796038536.149420     405 cuda_dnn.cc:8310] Unable to register cuDNN factory: Attempting to register factory for plugin cuDNN when one has already been registered
+E0000 00:00:1796038536.167834     405 cuda_blas.cc:1418] Unable to register cuBLAS factory: Attempting to register factory for plugin cuBLAS when one has already been registered
+2026-11-30 20:35:36.290923: I tensorflow/core/platform/cpu_feature_guard.cc:210] This TensorFlow binary is optimized to use available CPU instructions in performance-critical operations.
+To enable the following instructions: AVX2 FMA, in other operations, rebuild TensorFlow with the appropriate compiler flags.
+GPU: [PhysicalDevice(name='/physical_device:GPU:0', device_type='GPU')] cap 7000 MB
+I0000 00:00:1796038551.993203     405 gpu_device.cc:2022] Created device /job:localhost/replica:0/task:0/device:GPU:0 with 7000 MB memory:  -> device: 0, name: NVIDIA GeForce RTX 3060, pci bus id: 0000:07:00.0, compute capability: 8.6
+2026-11-30 20:35:51.995708: W external/local_xla/xla/tsl/framework/cpu_allocator_impl.cc:83] Allocation of 616261632 exceeds 10% of free system memory.
+2026-11-30 20:35:55.829163: W external/local_xla/xla/tsl/framework/cpu_allocator_impl.cc:83] Allocation of 616261632 exceeds 10% of free system memory.
+2026-11-30 20:35:59.236343: W external/local_xla/xla/tsl/framework/cpu_allocator_impl.cc:83] Allocation of 616261632 exceeds 10% of free system memory.
+Epoch 1/15
+I0000 00:00:1796038563.370206     427 cuda_dnn.cc:529] Loaded cuDNN version 90300
+WARNING: All log messages before absl::InitializeLog() is called are written to STDERR
+I0000 00:00:1796038564.872279     428 service.cc:148] XLA service 0x7c6f287c3930 initialized for platform CUDA (this does not guarantee that XLA will be used). Devices:
+I0000 00:00:1796038564.872558     428 service.cc:156]   StreamExecutor device (0): NVIDIA GeForce RTX 3060, Compute Capability 8.6
+2026-11-30 20:36:04.888839: I tensorflow/compiler/mlir/tensorflow/utils/dump_mlir_util.cc:268] disabling MLIR crash reproducer, set env var `MLIR_CRASH_REPRODUCER_DIRECTORY` to enable.
+I0000 00:00:1796038564.979140     428 device_compiler.h:188] Compiled cluster using XLA!  This line is logged at most once for the lifetime of the process.
+256/256 - 16s - loss: 0.5447 - accuracy: 0.7091 - val_loss: 0.5547 - val_accuracy: 0.7005 - lr: 0.0010 - 16s/epoch - 61ms/step
+Epoch 2/15
+256/256 - 9s - loss: 0.4346 - accuracy: 0.7872 - val_loss: 0.4521 - val_accuracy: 0.7725 - lr: 0.0010 - 9s/epoch - 35ms/step
+Epoch 3/15
+256/256 - 9s - loss: 0.4145 - accuracy: 0.8002 - val_loss: 0.4348 - val_accuracy: 0.7810 - lr: 0.0010 - 9s/epoch - 35ms/step
+Epoch 4/15
+256/256 - 9s - loss: 0.4108 - accuracy: 0.7914 - val_loss: 0.4418 - val_accuracy: 0.7968 - lr: 0.0010 - 9s/epoch - 35ms/step
+Epoch 5/15
+256/256 - 9s - loss: 0.3910 - accuracy: 0.8119 - val_loss: 0.4296 - val_accuracy: 0.7905 - lr: 0.0010 - 9s/epoch - 35ms/step
+Epoch 6/15
+256/256 - 9s - loss: 0.3866 - accuracy: 0.8124 - val_loss: 0.4348 - val_accuracy: 0.7852 - lr: 0.0010 - 9s/epoch - 35ms/step
+Epoch 7/15
+256/256 - 9s - loss: 0.3761 - accuracy: 0.8178 - val_loss: 0.4227 - val_accuracy: 0.7937 - lr: 0.0010 - 9s/epoch - 35ms/step
+Epoch 8/15
+256/256 - 9s - loss: 0.3671 - accuracy: 0.8229 - val_loss: 0.4242 - val_accuracy: 0.7873 - lr: 0.0010 - 9s/epoch - 35ms/step
+Epoch 9/15
+256/256 - 9s - loss: 0.3761 - accuracy: 0.8158 - val_loss: 0.4615 - val_accuracy: 0.7630 - lr: 0.0010 - 9s/epoch - 35ms/step
+Epoch 10/15
+256/256 - 9s - loss: 0.3708 - accuracy: 0.8200 - val_loss: 0.4303 - val_accuracy: 0.7884 - lr: 0.0010 - 9s/epoch - 35ms/step
+Epoch 11/15
+256/256 - 9s - loss: 0.3481 - accuracy: 0.8349 - val_loss: 0.4194 - val_accuracy: 0.7852 - lr: 3.0000e-04 - 9s/epoch - 35ms/step
+Epoch 12/15
+256/256 - 9s - loss: 0.3480 - accuracy: 0.8300 - val_loss: 0.4182 - val_accuracy: 0.7873 - lr: 3.0000e-04 - 9s/epoch - 35ms/step
+Epoch 13/15
+256/256 - 9s - loss: 0.3519 - accuracy: 0.8300 - val_loss: 0.4157 - val_accuracy: 0.7915 - lr: 3.0000e-04 - 9s/epoch - 35ms/step
+Epoch 14/15
+256/256 - 9s - loss: 0.3554 - accuracy: 0.8312 - val_loss: 0.4147 - val_accuracy: 0.7926 - lr: 3.0000e-04 - 9s/epoch - 35ms/step
+Epoch 15/15
+256/256 - 9s - loss: 0.3538 - accuracy: 0.8351 - val_loss: 0.4181 - val_accuracy: 0.7915 - lr: 3.0000e-04 - 9s/epoch - 35ms/step
+Epoch 1/40
+256/256 - 50s - loss: 0.3294 - accuracy: 0.8466 - val_loss: 0.3369 - val_accuracy: 0.8476 - lr: 5.0000e-05 - 50s/epoch - 194ms/step
+Epoch 2/40
+256/256 - 31s - loss: 0.2094 - accuracy: 0.9096 - val_loss: 0.3400 - val_accuracy: 0.8508 - lr: 5.0000e-05 - 31s/epoch - 119ms/step
+Epoch 3/40
+256/256 - 31s - loss: 0.1400 - accuracy: 0.9384 - val_loss: 0.3432 - val_accuracy: 0.8550 - lr: 5.0000e-05 - 31s/epoch - 119ms/step
+Epoch 4/40
+256/256 - 31s - loss: 0.0943 - accuracy: 0.9602 - val_loss: 0.3826 - val_accuracy: 0.8582 - lr: 5.0000e-05 - 31s/epoch - 119ms/step
+Epoch 5/40
+256/256 - 31s - loss: 0.0482 - accuracy: 0.9856 - val_loss: 0.4053 - val_accuracy: 0.8624 - lr: 1.5000e-05 - 31s/epoch - 120ms/step
+Epoch 6/40
+256/256 - 31s - loss: 0.0370 - accuracy: 0.9895 - val_loss: 0.4164 - val_accuracy: 0.8677 - lr: 1.5000e-05 - 31s/epoch - 120ms/step
+Epoch 7/40
+256/256 - 31s - loss: 0.0296 - accuracy: 0.9917 - val_loss: 0.4765 - val_accuracy: 0.8593 - lr: 1.5000e-05 - 31s/epoch - 119ms/step
+Epoch 8/40
+256/256 - 31s - loss: 0.0216 - accuracy: 0.9956 - val_loss: 0.4684 - val_accuracy: 0.8646 - lr: 4.5000e-06 - 31s/epoch - 119ms/step
+Epoch 9/40
+256/256 - 31s - loss: 0.0174 - accuracy: 0.9963 - val_loss: 0.4798 - val_accuracy: 0.8677 - lr: 4.5000e-06 - 31s/epoch - 119ms/step
+Epoch 10/40
+256/256 - 30s - loss: 0.0169 - accuracy: 0.9971 - val_loss: 0.4903 - val_accuracy: 0.8656 - lr: 4.5000e-06 - 30s/epoch - 119ms/step
+Epoch 11/40
+256/256 - 32s - loss: 0.0154 - accuracy: 0.9971 - val_loss: 0.4893 - val_accuracy: 0.8698 - lr: 1.3500e-06 - 32s/epoch - 123ms/step
+2026-11-30 20:44:20.791718: W external/local_xla/xla/tsl/framework/cpu_allocator_impl.cc:83] Allocation of 616261632 exceeds 10% of free system memory.
+2026-11-30 20:44:22.140942: W external/local_xla/xla/tsl/framework/cpu_allocator_impl.cc:83] Allocation of 616261632 exceeds 10% of free system memory.
+{'teacher': 'EfficientNetB0', 'input_size': 224, 'train_accuracy': 0.927943331704934, 'val_accuracy': 0.8476190476190476, 'manifest_sha256': '4b24e704fd7e747757aa7bdd639036e8e939032f9c60366fbd7d5da9f4fa3ad4'}

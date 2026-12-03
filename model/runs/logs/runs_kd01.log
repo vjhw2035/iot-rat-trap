@@ -1,0 +1,137 @@
+WARNING:tensorflow:From C:\Users\vjhw2\OneDrive\문서\ChatGPT\IoT\.venv\Lib\site-packages\tf_keras\src\losses.py:2976: The name tf.losses.sparse_softmax_cross_entropy is deprecated. Please use tf.compat.v1.losses.sparse_softmax_cross_entropy instead.
+
+WARNING:tensorflow:From C:\Users\vjhw2\OneDrive\문서\ChatGPT\IoT\.venv\Lib\site-packages\tf_keras\src\backend.py:1400: The name tf.executing_eagerly_outside_functions is deprecated. Please use tf.compat.v1.executing_eagerly_outside_functions instead.
+
+WARNING:tensorflow:From C:\Users\vjhw2\OneDrive\문서\ChatGPT\IoT\.venv\Lib\site-packages\tf_keras\src\layers\normalization\batch_normalization.py:979: The name tf.nn.fused_batch_norm is deprecated. Please use tf.compat.v1.nn.fused_batch_norm instead.
+
+Epoch 1/20
+WARNING:tensorflow:From C:\Users\vjhw2\OneDrive\문서\ChatGPT\IoT\.venv\Lib\site-packages\tf_keras\src\utils\tf_utils.py:492: The name tf.ragged.RaggedTensorValue is deprecated. Please use tf.compat.v1.ragged.RaggedTensorValue instead.
+
+WARNING:tensorflow:From C:\Users\vjhw2\OneDrive\문서\ChatGPT\IoT\.venv\Lib\site-packages\tf_keras\src\engine\base_layer_utils.py:384: The name tf.executing_eagerly_outside_functions is deprecated. Please use tf.compat.v1.executing_eagerly_outside_functions instead.
+
+110/110 - 7s - loss: 4.9317 - <lambda>: 0.6231 - val_loss: 28.6762 - val_<lambda>: 0.7188 - lr: 0.0010 - 7s/epoch - 66ms/step
+Epoch 2/20
+110/110 - 5s - loss: 3.8429 - <lambda>: 0.7356 - val_loss: 27.1677 - val_<lambda>: 0.7666 - lr: 0.0010 - 5s/epoch - 49ms/step
+Epoch 3/20
+110/110 - 5s - loss: 3.3976 - <lambda>: 0.7555 - val_loss: 26.2945 - val_<lambda>: 0.7427 - lr: 0.0010 - 5s/epoch - 48ms/step
+Epoch 4/20
+110/110 - 5s - loss: 3.2092 - <lambda>: 0.7737 - val_loss: 25.7466 - val_<lambda>: 0.7772 - lr: 0.0010 - 5s/epoch - 48ms/step
+Epoch 5/20
+110/110 - 5s - loss: 2.9997 - <lambda>: 0.7879 - val_loss: 25.2359 - val_<lambda>: 0.7825 - lr: 0.0010 - 5s/epoch - 48ms/step
+Epoch 6/20
+110/110 - 5s - loss: 2.8669 - <lambda>: 0.7999 - val_loss: 24.9595 - val_<lambda>: 0.7798 - lr: 0.0010 - 5s/epoch - 49ms/step
+Epoch 7/20
+110/110 - 5s - loss: 2.8813 - <lambda>: 0.7874 - val_loss: 24.7601 - val_<lambda>: 0.7878 - lr: 0.0010 - 5s/epoch - 45ms/step
+Epoch 8/20
+110/110 - 5s - loss: 2.7807 - <lambda>: 0.8010 - val_loss: 24.6460 - val_<lambda>: 0.7825 - lr: 0.0010 - 5s/epoch - 48ms/step
+Epoch 9/20
+110/110 - 5s - loss: 2.7753 - <lambda>: 0.7948 - val_loss: 24.5339 - val_<lambda>: 0.7878 - lr: 0.0010 - 5s/epoch - 47ms/step
+Epoch 10/20
+110/110 - 5s - loss: 2.7115 - <lambda>: 0.8096 - val_loss: 24.3972 - val_<lambda>: 0.7878 - lr: 0.0010 - 5s/epoch - 47ms/step
+Epoch 11/20
+110/110 - 5s - loss: 2.6518 - <lambda>: 0.8101 - val_loss: 24.3775 - val_<lambda>: 0.7851 - lr: 0.0010 - 5s/epoch - 48ms/step
+Epoch 12/20
+110/110 - 6s - loss: 2.6620 - <lambda>: 0.8221 - val_loss: 24.3092 - val_<lambda>: 0.7825 - lr: 0.0010 - 6s/epoch - 51ms/step
+Epoch 13/20
+110/110 - 5s - loss: 2.6674 - <lambda>: 0.7999 - val_loss: 24.2675 - val_<lambda>: 0.7825 - lr: 0.0010 - 5s/epoch - 47ms/step
+Epoch 14/20
+110/110 - 5s - loss: 2.5748 - <lambda>: 0.8135 - val_loss: 24.2516 - val_<lambda>: 0.7851 - lr: 0.0010 - 5s/epoch - 49ms/step
+Epoch 15/20
+110/110 - 5s - loss: 2.6317 - <lambda>: 0.8113 - val_loss: 24.2477 - val_<lambda>: 0.7825 - lr: 0.0010 - 5s/epoch - 50ms/step
+Epoch 16/20
+110/110 - 6s - loss: 2.5835 - <lambda>: 0.8243 - val_loss: 24.2106 - val_<lambda>: 0.7825 - lr: 0.0010 - 6s/epoch - 50ms/step
+Epoch 17/20
+110/110 - 5s - loss: 2.5481 - <lambda>: 0.8073 - val_loss: 24.1790 - val_<lambda>: 0.7798 - lr: 0.0010 - 5s/epoch - 48ms/step
+Epoch 18/20
+110/110 - 5s - loss: 2.5806 - <lambda>: 0.8232 - val_loss: 24.1986 - val_<lambda>: 0.7798 - lr: 0.0010 - 5s/epoch - 48ms/step
+Epoch 19/20
+110/110 - 6s - loss: 2.5285 - <lambda>: 0.8209 - val_loss: 24.1375 - val_<lambda>: 0.7798 - lr: 0.0010 - 6s/epoch - 52ms/step
+Epoch 20/20
+110/110 - 5s - loss: 2.5311 - <lambda>: 0.8260 - val_loss: 24.1607 - val_<lambda>: 0.7798 - lr: 0.0010 - 5s/epoch - 46ms/step
+Epoch 1/80
+110/110 - 9s - loss: 2.9368 - <lambda>: 0.7823 - val_loss: 23.2692 - val_<lambda>: 0.7958 - lr: 1.0000e-04 - 9s/epoch - 86ms/step
+Epoch 2/80
+110/110 - 6s - loss: 2.3885 - <lambda>: 0.8289 - val_loss: 23.6121 - val_<lambda>: 0.7745 - lr: 1.0000e-04 - 6s/epoch - 55ms/step
+Epoch 3/80
+110/110 - 6s - loss: 2.0912 - <lambda>: 0.8408 - val_loss: 22.7302 - val_<lambda>: 0.7798 - lr: 1.0000e-04 - 6s/epoch - 57ms/step
+Epoch 4/80
+110/110 - 6s - loss: 2.0929 - <lambda>: 0.8442 - val_loss: 23.7432 - val_<lambda>: 0.7613 - lr: 1.0000e-04 - 6s/epoch - 55ms/step
+Epoch 5/80
+110/110 - 7s - loss: 1.6879 - <lambda>: 0.8778 - val_loss: 22.5529 - val_<lambda>: 0.8037 - lr: 1.0000e-04 - 7s/epoch - 60ms/step
+Epoch 6/80
+110/110 - 6s - loss: 1.6662 - <lambda>: 0.8869 - val_loss: 22.9187 - val_<lambda>: 0.8302 - lr: 1.0000e-04 - 6s/epoch - 55ms/step
+Epoch 7/80
+110/110 - 6s - loss: 1.4492 - <lambda>: 0.8937 - val_loss: 22.8288 - val_<lambda>: 0.8090 - lr: 1.0000e-04 - 6s/epoch - 56ms/step
+Epoch 8/80
+110/110 - 6s - loss: 1.2873 - <lambda>: 0.9079 - val_loss: 22.6364 - val_<lambda>: 0.8170 - lr: 1.0000e-04 - 6s/epoch - 55ms/step
+Epoch 9/80
+110/110 - 6s - loss: 1.0963 - <lambda>: 0.9346 - val_loss: 22.6437 - val_<lambda>: 0.8249 - lr: 3.0000e-05 - 6s/epoch - 54ms/step
+Epoch 10/80
+110/110 - 6s - loss: 1.0759 - <lambda>: 0.9278 - val_loss: 22.5027 - val_<lambda>: 0.8223 - lr: 3.0000e-05 - 6s/epoch - 56ms/step
+Epoch 11/80
+110/110 - 6s - loss: 0.9793 - <lambda>: 0.9318 - val_loss: 22.5866 - val_<lambda>: 0.8117 - lr: 3.0000e-05 - 6s/epoch - 56ms/step
+Epoch 12/80
+110/110 - 7s - loss: 0.9590 - <lambda>: 0.9414 - val_loss: 22.2609 - val_<lambda>: 0.7958 - lr: 3.0000e-05 - 7s/epoch - 62ms/step
+Epoch 13/80
+110/110 - 6s - loss: 0.9689 - <lambda>: 0.9392 - val_loss: 22.1285 - val_<lambda>: 0.8223 - lr: 3.0000e-05 - 6s/epoch - 58ms/step
+Epoch 14/80
+110/110 - 6s - loss: 0.9265 - <lambda>: 0.9420 - val_loss: 22.3167 - val_<lambda>: 0.8276 - lr: 3.0000e-05 - 6s/epoch - 56ms/step
+Epoch 15/80
+110/110 - 6s - loss: 0.8943 - <lambda>: 0.9409 - val_loss: 22.3544 - val_<lambda>: 0.8090 - lr: 3.0000e-05 - 6s/epoch - 55ms/step
+Epoch 16/80
+110/110 - 6s - loss: 0.8320 - <lambda>: 0.9494 - val_loss: 22.1667 - val_<lambda>: 0.8223 - lr: 3.0000e-05 - 6s/epoch - 56ms/step
+Epoch 17/80
+110/110 - 6s - loss: 0.7654 - <lambda>: 0.9608 - val_loss: 22.1789 - val_<lambda>: 0.8170 - lr: 9.0000e-06 - 6s/epoch - 56ms/step
+Epoch 18/80
+110/110 - 6s - loss: 0.7817 - <lambda>: 0.9574 - val_loss: 22.1374 - val_<lambda>: 0.8223 - lr: 9.0000e-06 - 6s/epoch - 55ms/step
+Epoch 19/80
+110/110 - 6s - loss: 0.8069 - <lambda>: 0.9534 - val_loss: 22.4143 - val_<lambda>: 0.8223 - lr: 9.0000e-06 - 6s/epoch - 55ms/step
+Epoch 20/80
+110/110 - 7s - loss: 0.7282 - <lambda>: 0.9613 - val_loss: 22.0731 - val_<lambda>: 0.8249 - lr: 2.7000e-06 - 7s/epoch - 60ms/step
+Epoch 21/80
+110/110 - 6s - loss: 0.6968 - <lambda>: 0.9630 - val_loss: 22.0920 - val_<lambda>: 0.8249 - lr: 2.7000e-06 - 6s/epoch - 56ms/step
+Epoch 22/80
+110/110 - 6s - loss: 0.7028 - <lambda>: 0.9630 - val_loss: 22.0397 - val_<lambda>: 0.8223 - lr: 2.7000e-06 - 6s/epoch - 58ms/step
+Epoch 23/80
+110/110 - 6s - loss: 0.7203 - <lambda>: 0.9568 - val_loss: 22.1379 - val_<lambda>: 0.8196 - lr: 2.7000e-06 - 6s/epoch - 57ms/step
+Epoch 24/80
+110/110 - 6s - loss: 0.7281 - <lambda>: 0.9608 - val_loss: 22.0283 - val_<lambda>: 0.8249 - lr: 2.7000e-06 - 6s/epoch - 58ms/step
+Epoch 25/80
+110/110 - 6s - loss: 0.7286 - <lambda>: 0.9596 - val_loss: 21.9471 - val_<lambda>: 0.8249 - lr: 2.7000e-06 - 6s/epoch - 58ms/step
+Epoch 26/80
+110/110 - 6s - loss: 0.7210 - <lambda>: 0.9562 - val_loss: 22.0585 - val_<lambda>: 0.8276 - lr: 2.7000e-06 - 6s/epoch - 56ms/step
+Epoch 27/80
+110/110 - 6s - loss: 0.7249 - <lambda>: 0.9596 - val_loss: 22.0493 - val_<lambda>: 0.8223 - lr: 2.7000e-06 - 6s/epoch - 56ms/step
+Epoch 28/80
+110/110 - 6s - loss: 0.7241 - <lambda>: 0.9551 - val_loss: 22.1007 - val_<lambda>: 0.8196 - lr: 2.7000e-06 - 6s/epoch - 56ms/step
+Epoch 29/80
+110/110 - 6s - loss: 0.6801 - <lambda>: 0.9636 - val_loss: 22.0683 - val_<lambda>: 0.8249 - lr: 1.0000e-06 - 6s/epoch - 55ms/step
+Epoch 30/80
+110/110 - 6s - loss: 0.6832 - <lambda>: 0.9665 - val_loss: 22.0648 - val_<lambda>: 0.8223 - lr: 1.0000e-06 - 6s/epoch - 55ms/step
+Epoch 31/80
+110/110 - 6s - loss: 0.6802 - <lambda>: 0.9665 - val_loss: 22.0529 - val_<lambda>: 0.8196 - lr: 1.0000e-06 - 6s/epoch - 56ms/step
+Epoch 32/80
+110/110 - 6s - loss: 0.7123 - <lambda>: 0.9596 - val_loss: 22.0416 - val_<lambda>: 0.8249 - lr: 1.0000e-06 - 6s/epoch - 55ms/step
+Epoch 33/80
+110/110 - 6s - loss: 0.7109 - <lambda>: 0.9602 - val_loss: 22.0343 - val_<lambda>: 0.8223 - lr: 1.0000e-06 - 6s/epoch - 55ms/step
+Epoch 34/80
+110/110 - 6s - loss: 0.6856 - <lambda>: 0.9585 - val_loss: 22.0497 - val_<lambda>: 0.8223 - lr: 1.0000e-06 - 6s/epoch - 55ms/step
+Epoch 35/80
+110/110 - 6s - loss: 0.6684 - <lambda>: 0.9704 - val_loss: 22.0876 - val_<lambda>: 0.8249 - lr: 1.0000e-06 - 6s/epoch - 56ms/step
+C:\Users\vjhw2\OneDrive\문서\ChatGPT\IoT\.venv\Lib\site-packages\tf_keras\src\saving\serialization_lib.py:159: UserWarning: The object being serialized includes a `lambda`. This is unsafe. In order to reload the object, you will have to pass `safe_mode=False` to the loading function. Please avoid using `lambda` in the future, and use named Python functions instead. This is the `lambda` being serialized:         metrics = [lambda y, p: tf.keras.metrics.categorical_accuracy(y[:, :classes], p)]
+
+  config_arr = [serialize_keras_object(x) for x in obj]
+C:\Users\vjhw2\OneDrive\문서\ChatGPT\IoT\.venv\Lib\site-packages\tensorflow\lite\python\convert.py:997: UserWarning: Statistics for quantized inputs were expected, but not specified; continuing anyway.
+  warnings.warn(
+WARNING: All log messages before absl::InitializeLog() is called are written to STDERR
+W0000 00:00:1795621836.707123    5080 tf_tfl_flatbuffer_helpers.cc:365] Ignored output_format.
+W0000 00:00:1795621836.707399    5080 tf_tfl_flatbuffer_helpers.cc:368] Ignored drop_control_dependency.
+I0000 00:00:1795621836.826924    5080 mlir_graph_optimization_pass.cc:401] MLIR V1 optimization pass is not enabled
+fully_quantize: 0, inference_type: 6, input_inference_type: INT8, output_inference_type: INT8
+C:\Users\vjhw2\OneDrive\문서\ChatGPT\IoT\.venv\Lib\site-packages\tensorflow\lite\python\interpreter.py:451: UserWarning:     Warning: Please use the LiteRT interpreter from the ai_edge_litert package.
+    See the [migration guide](https://ai.google.dev/edge/litert/migration)
+    for details.
+    
+  warnings.warn(_INTERPRETER_DELETION_WARNING)
+INFO: Created TensorFlow Lite XNNPACK delegate for CPU.
+Saved runs\a025-128-kd-01; INT8 model 303,552 bytes. Test set was not evaluated.

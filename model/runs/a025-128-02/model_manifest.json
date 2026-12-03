@@ -1,0 +1,37 @@
+{
+  "class_names": [
+    "target_rodent",
+    "non_target"
+  ],
+  "input_shape": [
+    1,
+    128,
+    128,
+    3
+  ],
+  "input_dtype": "int8",
+  "input_scale": 1.0,
+  "input_zero_point": -128,
+  "output_dtype": "int8",
+  "output_scale": 0.00390625,
+  "output_zero_point": -128,
+  "model_size_bytes": 303552,
+  "model_sha256": "94127c33669fdbce5d7d27c9f3a33113cd8174439d7f4ebc8c896e8a18151274",
+  "synthetic_only": false,
+  "actuation_enabled": false,
+  "preprocessing": {
+    "orientation": "EXIF transpose",
+    "channels": "grayscale copied to RGB",
+    "image_size": 128,
+    "roi": null,
+    "resize": "center square crop, Pillow BOX downscale, Pillow L grayscale x3",
+    "pixel_range": [
+      0,
+      255
+    ],
+    "normalization": "embedded in model: pixel / 127.5 - 1",
+    "quantization": "clip(round(pixel / input_scale + input_zero_point), -128, 127)"
+  },
+  "calibration_images": 200,
+  "deployment_note": "Desktop allocation is not MCU RAM verification. Measure total camera + BLE + tensor arena on Nano."
+}

@@ -1,0 +1,99 @@
+WARNING:tensorflow:From C:\Users\vjhw2\OneDrive\문서\ChatGPT\IoT\.venv\Lib\site-packages\tf_keras\src\losses.py:2976: The name tf.losses.sparse_softmax_cross_entropy is deprecated. Please use tf.compat.v1.losses.sparse_softmax_cross_entropy instead.
+
+WARNING:tensorflow:From C:\Users\vjhw2\OneDrive\문서\ChatGPT\IoT\.venv\Lib\site-packages\tf_keras\src\backend.py:1400: The name tf.executing_eagerly_outside_functions is deprecated. Please use tf.compat.v1.executing_eagerly_outside_functions instead.
+
+WARNING:tensorflow:From C:\Users\vjhw2\OneDrive\문서\ChatGPT\IoT\.venv\Lib\site-packages\tf_keras\src\layers\normalization\batch_normalization.py:979: The name tf.nn.fused_batch_norm is deprecated. Please use tf.compat.v1.nn.fused_batch_norm instead.
+
+Downloading data from https://storage.googleapis.com/keras-applications/efficientnetb0_notop.h5
+
+    8192/16705208 [..............................] - ETA: 0s
+   49152/16705208 [..............................] - ETA: 40s
+   81920/16705208 [..............................] - ETA: 48s
+  688128/16705208 [>.............................] - ETA: 6s 
+ 1146880/16705208 [=>............................] - ETA: 4s
+ 1769472/16705208 [==>...........................] - ETA: 3s
+ 2383872/16705208 [===>..........................] - ETA: 2s
+ 2891776/16705208 [====>.........................] - ETA: 2s
+ 3530752/16705208 [=====>........................] - ETA: 2s
+ 4153344/16705208 [======>.......................] - ETA: 1s
+ 4792320/16705208 [=======>......................] - ETA: 1s
+ 5414912/16705208 [========>.....................] - ETA: 1s
+ 6053888/16705208 [=========>....................] - ETA: 1s
+ 6676480/16705208 [==========>...................] - ETA: 1s
+ 7315456/16705208 [============>.................] - ETA: 1s
+ 7938048/16705208 [=============>................] - ETA: 1s
+ 8577024/16705208 [==============>...............] - ETA: 0s
+ 9199616/16705208 [===============>..............] - ETA: 0s
+ 9838592/16705208 [================>.............] - ETA: 0s
+10461184/16705208 [=================>............] - ETA: 0s
+11116544/16705208 [==================>...........] - ETA: 0s
+11739136/16705208 [====================>.........] - ETA: 0s
+12378112/16705208 [=====================>........] - ETA: 0s
+13017088/16705208 [======================>.......] - ETA: 0s
+13656064/16705208 [=======================>......] - ETA: 0s
+14278656/16705208 [========================>.....] - ETA: 0s
+14901248/16705208 [=========================>....] - ETA: 0s
+15540224/16705208 [==========================>...] - ETA: 0s
+16162816/16705208 [============================>.] - ETA: 0s
+16705208/16705208 [==============================] - 2s 0us/step
+Epoch 1/15
+WARNING:tensorflow:From C:\Users\vjhw2\OneDrive\문서\ChatGPT\IoT\.venv\Lib\site-packages\tf_keras\src\utils\tf_utils.py:492: The name tf.ragged.RaggedTensorValue is deprecated. Please use tf.compat.v1.ragged.RaggedTensorValue instead.
+
+WARNING:tensorflow:From C:\Users\vjhw2\OneDrive\문서\ChatGPT\IoT\.venv\Lib\site-packages\tf_keras\src\engine\base_layer_utils.py:384: The name tf.executing_eagerly_outside_functions is deprecated. Please use tf.compat.v1.executing_eagerly_outside_functions instead.
+
+110/110 - 25s - loss: 0.4670 - accuracy: 0.7658 - val_loss: 0.3451 - val_accuracy: 0.8541 - lr: 0.0010 - 25s/epoch - 232ms/step
+Epoch 2/15
+110/110 - 21s - loss: 0.3068 - accuracy: 0.8755 - val_loss: 0.3136 - val_accuracy: 0.8700 - lr: 0.0010 - 21s/epoch - 194ms/step
+Epoch 3/15
+110/110 - 21s - loss: 0.2620 - accuracy: 0.8880 - val_loss: 0.2805 - val_accuracy: 0.8833 - lr: 0.0010 - 21s/epoch - 192ms/step
+Epoch 4/15
+110/110 - 21s - loss: 0.2456 - accuracy: 0.9005 - val_loss: 0.2750 - val_accuracy: 0.8833 - lr: 0.0010 - 21s/epoch - 189ms/step
+Epoch 5/15
+110/110 - 21s - loss: 0.2273 - accuracy: 0.9119 - val_loss: 0.2676 - val_accuracy: 0.8886 - lr: 0.0010 - 21s/epoch - 189ms/step
+Epoch 6/15
+110/110 - 21s - loss: 0.2105 - accuracy: 0.9136 - val_loss: 0.2793 - val_accuracy: 0.8700 - lr: 0.0010 - 21s/epoch - 190ms/step
+Epoch 7/15
+110/110 - 21s - loss: 0.1916 - accuracy: 0.9267 - val_loss: 0.2545 - val_accuracy: 0.8833 - lr: 0.0010 - 21s/epoch - 188ms/step
+Epoch 8/15
+110/110 - 21s - loss: 0.1887 - accuracy: 0.9272 - val_loss: 0.2576 - val_accuracy: 0.8912 - lr: 0.0010 - 21s/epoch - 190ms/step
+Epoch 9/15
+110/110 - 21s - loss: 0.1799 - accuracy: 0.9272 - val_loss: 0.2571 - val_accuracy: 0.8859 - lr: 0.0010 - 21s/epoch - 190ms/step
+Epoch 10/15
+110/110 - 25s - loss: 0.1707 - accuracy: 0.9352 - val_loss: 0.2569 - val_accuracy: 0.8806 - lr: 0.0010 - 25s/epoch - 227ms/step
+Epoch 11/15
+110/110 - 21s - loss: 0.1636 - accuracy: 0.9329 - val_loss: 0.2557 - val_accuracy: 0.8886 - lr: 3.0000e-04 - 21s/epoch - 188ms/step
+Epoch 12/15
+110/110 - 21s - loss: 0.1603 - accuracy: 0.9346 - val_loss: 0.2597 - val_accuracy: 0.8912 - lr: 3.0000e-04 - 21s/epoch - 188ms/step
+Epoch 13/15
+110/110 - 21s - loss: 0.1677 - accuracy: 0.9312 - val_loss: 0.2503 - val_accuracy: 0.8912 - lr: 3.0000e-04 - 21s/epoch - 188ms/step
+Epoch 14/15
+110/110 - 21s - loss: 0.1598 - accuracy: 0.9426 - val_loss: 0.2455 - val_accuracy: 0.8939 - lr: 3.0000e-04 - 21s/epoch - 188ms/step
+Epoch 15/15
+110/110 - 21s - loss: 0.1613 - accuracy: 0.9352 - val_loss: 0.2502 - val_accuracy: 0.8939 - lr: 3.0000e-04 - 21s/epoch - 194ms/step
+Epoch 1/40
+110/110 - 93s - loss: 0.1646 - accuracy: 0.9306 - val_loss: 0.2051 - val_accuracy: 0.9072 - lr: 5.0000e-05 - 93s/epoch - 843ms/step
+Epoch 2/40
+110/110 - 83s - loss: 0.0608 - accuracy: 0.9784 - val_loss: 0.2606 - val_accuracy: 0.8886 - lr: 5.0000e-05 - 83s/epoch - 755ms/step
+Epoch 3/40
+110/110 - 83s - loss: 0.0334 - accuracy: 0.9920 - val_loss: 0.1818 - val_accuracy: 0.9310 - lr: 5.0000e-05 - 83s/epoch - 753ms/step
+Epoch 4/40
+110/110 - 84s - loss: 0.0154 - accuracy: 0.9966 - val_loss: 0.2051 - val_accuracy: 0.9231 - lr: 5.0000e-05 - 84s/epoch - 768ms/step
+Epoch 5/40
+110/110 - 85s - loss: 0.0083 - accuracy: 0.9983 - val_loss: 0.2227 - val_accuracy: 0.9310 - lr: 5.0000e-05 - 85s/epoch - 773ms/step
+Epoch 6/40
+110/110 - 87s - loss: 0.0031 - accuracy: 1.0000 - val_loss: 0.2217 - val_accuracy: 0.9257 - lr: 5.0000e-05 - 87s/epoch - 787ms/step
+Epoch 7/40
+110/110 - 86s - loss: 0.0020 - accuracy: 1.0000 - val_loss: 0.2132 - val_accuracy: 0.9337 - lr: 1.5000e-05 - 86s/epoch - 783ms/step
+Epoch 8/40
+110/110 - 82s - loss: 0.0015 - accuracy: 1.0000 - val_loss: 0.2152 - val_accuracy: 0.9363 - lr: 1.5000e-05 - 82s/epoch - 746ms/step
+Epoch 9/40
+110/110 - 83s - loss: 0.0016 - accuracy: 1.0000 - val_loss: 0.2211 - val_accuracy: 0.9390 - lr: 1.5000e-05 - 83s/epoch - 751ms/step
+Epoch 10/40
+110/110 - 82s - loss: 0.0013 - accuracy: 1.0000 - val_loss: 0.2192 - val_accuracy: 0.9363 - lr: 4.5000e-06 - 82s/epoch - 747ms/step
+Epoch 11/40
+110/110 - 82s - loss: 0.0014 - accuracy: 1.0000 - val_loss: 0.2173 - val_accuracy: 0.9363 - lr: 4.5000e-06 - 82s/epoch - 746ms/step
+Epoch 12/40
+110/110 - 83s - loss: 0.0014 - accuracy: 0.9994 - val_loss: 0.2222 - val_accuracy: 0.9310 - lr: 4.5000e-06 - 83s/epoch - 758ms/step
+Epoch 13/40
+110/110 - 84s - loss: 8.4010e-04 - accuracy: 1.0000 - val_loss: 0.2215 - val_accuracy: 0.9337 - lr: 1.3500e-06 - 84s/epoch - 765ms/step
+{"teacher_train_acc": 0.9982944855031268, "teacher_val_acc": 0.9310344827586207}

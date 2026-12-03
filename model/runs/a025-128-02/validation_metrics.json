@@ -1,0 +1,73 @@
+{
+  "split": "val",
+  "synthetic_only": false,
+  "float": {
+    "count": 377,
+    "accuracy": 0.7745358090185677,
+    "class_names": [
+      "target_rodent",
+      "non_target"
+    ],
+    "confusion_rows_actual_columns_predicted": [
+      [
+        130,
+        51
+      ],
+      [
+        34,
+        162
+      ]
+    ],
+    "per_class": {
+      "target_rodent": {
+        "support": 181,
+        "precision": 0.7926829268292683,
+        "recall": 0.7182320441988951
+      },
+      "non_target": {
+        "support": 196,
+        "precision": 0.7605633802816901,
+        "recall": 0.826530612244898
+      }
+    },
+    "non_target_predicted_as_target_count": 34,
+    "non_target_predicted_as_target_rate": 0.17346938775510204,
+    "target_missed_rate": 0.2817679558011049,
+    "note": "Argmax classification only; scores are not calibrated probabilities or actuator commands."
+  },
+  "int8": {
+    "count": 377,
+    "accuracy": 0.7427055702917772,
+    "class_names": [
+      "target_rodent",
+      "non_target"
+    ],
+    "confusion_rows_actual_columns_predicted": [
+      [
+        106,
+        75
+      ],
+      [
+        22,
+        174
+      ]
+    ],
+    "per_class": {
+      "target_rodent": {
+        "support": 181,
+        "precision": 0.828125,
+        "recall": 0.585635359116022
+      },
+      "non_target": {
+        "support": 196,
+        "precision": 0.6987951807228916,
+        "recall": 0.8877551020408163
+      }
+    },
+    "non_target_predicted_as_target_count": 22,
+    "non_target_predicted_as_target_rate": 0.11224489795918367,
+    "target_missed_rate": 0.41436464088397795,
+    "note": "Argmax classification only; scores are not calibrated probabilities or actuator commands."
+  },
+  "accuracy_change_int8_minus_float": -0.03183023872679047
+}

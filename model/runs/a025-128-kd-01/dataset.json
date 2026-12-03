@@ -1,0 +1,27 @@
+{
+  "source_root": "C:\\Users\\vjhw2\\OneDrive\\문서\\ChatGPT\\IoT\\data\\raw",
+  "class_names": [
+    "target_rodent",
+    "non_target"
+  ],
+  "preprocessing": {
+    "image_size": 128,
+    "roi": null,
+    "resize": "center square crop, Pillow BOX downscale, Pillow L grayscale x3"
+  },
+  "seed": 42,
+  "counts": {
+    "train": {
+      "target_rodent": 839,
+      "non_target": 920
+    },
+    "val": {
+      "target_rodent": 181,
+      "non_target": 196
+    },
+    "test": {
+      "target_rodent": 199,
+      "non_target": 194
+    }
+  }
+}

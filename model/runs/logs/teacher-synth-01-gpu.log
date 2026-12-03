@@ -1,0 +1,64 @@
+2026-11-27 05:25:14.596133: E external/local_xla/xla/stream_executor/cuda/cuda_fft.cc:477] Unable to register cuFFT factory: Attempting to register factory for plugin cuFFT when one has already been registered
+WARNING: All log messages before absl::InitializeLog() is called are written to STDERR
+E0000 00:00:1795724714.699789     375 cuda_dnn.cc:8310] Unable to register cuDNN factory: Attempting to register factory for plugin cuDNN when one has already been registered
+E0000 00:00:1795724714.735361     375 cuda_blas.cc:1418] Unable to register cuBLAS factory: Attempting to register factory for plugin cuBLAS when one has already been registered
+GPU: [PhysicalDevice(name='/physical_device:GPU:0', device_type='GPU')] cap 3500 MB
+I0000 00:00:1795724732.185336     375 gpu_device.cc:2022] Created device /job:localhost/replica:0/task:0/device:GPU:0 with 3500 MB memory:  -> device: 0, name: NVIDIA GeForce RTX 3060, pci bus id: 0000:07:00.0, compute capability: 8.6
+Epoch 1/15
+I0000 00:00:1795724742.320388     400 cuda_dnn.cc:529] Loaded cuDNN version 90300
+WARNING: All log messages before absl::InitializeLog() is called are written to STDERR
+I0000 00:00:1795724744.055437     399 service.cc:148] XLA service 0x779b643648f0 initialized for platform CUDA (this does not guarantee that XLA will be used). Devices:
+I0000 00:00:1795724744.055560     399 service.cc:156]   StreamExecutor device (0): NVIDIA GeForce RTX 3060, Compute Capability 8.6
+I0000 00:00:1795724744.202800     399 device_compiler.h:188] Compiled cluster using XLA!  This line is logged at most once for the lifetime of the process.
+260/260 - 18s - loss: 0.5199 - accuracy: 0.7230 - val_loss: 0.4727 - val_accuracy: 0.7638 - lr: 0.0010 - 18s/epoch - 68ms/step
+Epoch 2/15
+260/260 - 10s - loss: 0.4240 - accuracy: 0.7956 - val_loss: 0.4488 - val_accuracy: 0.7670 - lr: 0.0010 - 10s/epoch - 38ms/step
+Epoch 3/15
+260/260 - 10s - loss: 0.3966 - accuracy: 0.8047 - val_loss: 0.4354 - val_accuracy: 0.7847 - lr: 0.0010 - 10s/epoch - 38ms/step
+Epoch 4/15
+260/260 - 10s - loss: 0.3851 - accuracy: 0.8149 - val_loss: 0.4674 - val_accuracy: 0.7544 - lr: 0.0010 - 10s/epoch - 39ms/step
+Epoch 5/15
+260/260 - 10s - loss: 0.3653 - accuracy: 0.8238 - val_loss: 0.4250 - val_accuracy: 0.7952 - lr: 0.0010 - 10s/epoch - 40ms/step
+Epoch 6/15
+260/260 - 10s - loss: 0.3623 - accuracy: 0.8218 - val_loss: 0.4438 - val_accuracy: 0.7701 - lr: 0.0010 - 10s/epoch - 38ms/step
+Epoch 7/15
+260/260 - 10s - loss: 0.3500 - accuracy: 0.8293 - val_loss: 0.4207 - val_accuracy: 0.7983 - lr: 0.0010 - 10s/epoch - 38ms/step
+Epoch 8/15
+260/260 - 10s - loss: 0.3516 - accuracy: 0.8324 - val_loss: 0.4216 - val_accuracy: 0.7962 - lr: 0.0010 - 10s/epoch - 37ms/step
+Epoch 9/15
+260/260 - 10s - loss: 0.3429 - accuracy: 0.8382 - val_loss: 0.4546 - val_accuracy: 0.7680 - lr: 0.0010 - 10s/epoch - 37ms/step
+Epoch 10/15
+260/260 - 10s - loss: 0.3483 - accuracy: 0.8300 - val_loss: 0.4198 - val_accuracy: 0.8004 - lr: 0.0010 - 10s/epoch - 37ms/step
+Epoch 11/15
+260/260 - 10s - loss: 0.3404 - accuracy: 0.8411 - val_loss: 0.4055 - val_accuracy: 0.8119 - lr: 0.0010 - 10s/epoch - 39ms/step
+Epoch 12/15
+260/260 - 10s - loss: 0.3437 - accuracy: 0.8409 - val_loss: 0.4166 - val_accuracy: 0.8036 - lr: 0.0010 - 10s/epoch - 38ms/step
+Epoch 13/15
+260/260 - 10s - loss: 0.3416 - accuracy: 0.8339 - val_loss: 0.4391 - val_accuracy: 0.7858 - lr: 0.0010 - 10s/epoch - 38ms/step
+Epoch 14/15
+260/260 - 10s - loss: 0.3369 - accuracy: 0.8390 - val_loss: 0.4243 - val_accuracy: 0.7941 - lr: 0.0010 - 10s/epoch - 37ms/step
+Epoch 15/15
+260/260 - 10s - loss: 0.3261 - accuracy: 0.8409 - val_loss: 0.4098 - val_accuracy: 0.8067 - lr: 3.0000e-04 - 10s/epoch - 37ms/step
+Epoch 1/40
+260/260 - 56s - loss: 0.2947 - accuracy: 0.8640 - val_loss: 0.3486 - val_accuracy: 0.8370 - lr: 5.0000e-05 - 56s/epoch - 216ms/step
+Epoch 2/40
+260/260 - 32s - loss: 0.1818 - accuracy: 0.9200 - val_loss: 0.3578 - val_accuracy: 0.8610 - lr: 5.0000e-05 - 32s/epoch - 124ms/step
+Epoch 3/40
+260/260 - 32s - loss: 0.1164 - accuracy: 0.9511 - val_loss: 0.3585 - val_accuracy: 0.8809 - lr: 5.0000e-05 - 32s/epoch - 124ms/step
+Epoch 4/40
+260/260 - 32s - loss: 0.0766 - accuracy: 0.9701 - val_loss: 0.4568 - val_accuracy: 0.8464 - lr: 5.0000e-05 - 32s/epoch - 123ms/step
+Epoch 5/40
+260/260 - 32s - loss: 0.0423 - accuracy: 0.9855 - val_loss: 0.4653 - val_accuracy: 0.8746 - lr: 1.5000e-05 - 32s/epoch - 123ms/step
+Epoch 6/40
+260/260 - 32s - loss: 0.0294 - accuracy: 0.9899 - val_loss: 0.5113 - val_accuracy: 0.8704 - lr: 1.5000e-05 - 32s/epoch - 124ms/step
+Epoch 7/40
+260/260 - 32s - loss: 0.0249 - accuracy: 0.9911 - val_loss: 0.5082 - val_accuracy: 0.8704 - lr: 1.5000e-05 - 32s/epoch - 123ms/step
+Epoch 8/40
+260/260 - 33s - loss: 0.0179 - accuracy: 0.9945 - val_loss: 0.5188 - val_accuracy: 0.8736 - lr: 4.5000e-06 - 33s/epoch - 126ms/step
+Epoch 9/40
+260/260 - 33s - loss: 0.0164 - accuracy: 0.9961 - val_loss: 0.5320 - val_accuracy: 0.8715 - lr: 4.5000e-06 - 33s/epoch - 128ms/step
+Epoch 10/40
+260/260 - 35s - loss: 0.0161 - accuracy: 0.9947 - val_loss: 0.5325 - val_accuracy: 0.8767 - lr: 4.5000e-06 - 35s/epoch - 133ms/step
+Epoch 11/40
+260/260 - 33s - loss: 0.0134 - accuracy: 0.9961 - val_loss: 0.5389 - val_accuracy: 0.8777 - lr: 1.3500e-06 - 33s/epoch - 126ms/step
+{'teacher': 'EfficientNetB0', 'input_size': 224, 'train_accuracy': 0.9443105110896818, 'val_accuracy': 0.8369905956112853, 'manifest_sha256': '31e14430e4e0fd27e00e06b02fce67643e2db0c88e970a6104e4a17ab5b15855'}

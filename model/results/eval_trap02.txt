@@ -1,0 +1,14 @@
+﻿toy rat photo                          crop (x,y,side)    a025-128-synth-01   a025-128-synth-02
+angle2_front_184446.jpg                (76, 80, 160)                   0.27                0.65
+final_behind_bowl_192305.jpg           (64, 80, 160)                   0.54                0.04
+final_in_bowl_back_192458.jpg          (80, 64, 176)                   0.32                0.06
+final_on_bowl_side_192612.jpg          (24, 16, 224)                   0.01                0.22
+rat (score >= 0.5)                                                      1/4                 1/4
+empty bg1 vs itself (noise 2): empty
+empty bg2 vs itself (noise 2): empty
+empty bg3 vs itself (noise 2): empty
+empty bg4 vs itself (noise 2): empty
+empty bg5 vs itself (noise 2): empty
+empty bg6 vs itself (noise 2): empty
+empty bg5 vs bg4 baseline (outside scene differs): NOT empty (76, 0, 240)
+empty bg6 vs bg4 baseline (outside scene differs): NOT empty (144, 0, 176)

@@ -1,0 +1,36 @@
+{
+  "count": 393,
+  "accuracy": 0.7735368956743003,
+  "class_names": [
+    "target_rodent",
+    "non_target"
+  ],
+  "confusion_rows_actual_columns_predicted": [
+    [
+      123,
+      76
+    ],
+    [
+      13,
+      181
+    ]
+  ],
+  "per_class": {
+    "target_rodent": {
+      "support": 199,
+      "precision": 0.9044117647058824,
+      "recall": 0.6180904522613065
+    },
+    "non_target": {
+      "support": 194,
+      "precision": 0.7042801556420234,
+      "recall": 0.9329896907216495
+    }
+  },
+  "non_target_predicted_as_target_count": 13,
+  "non_target_predicted_as_target_rate": 0.06701030927835051,
+  "target_missed_rate": 0.38190954773869346,
+  "note": "Argmax classification only; scores are not calibrated probabilities or actuator commands.",
+  "split": "test",
+  "synthetic_only": false
+}

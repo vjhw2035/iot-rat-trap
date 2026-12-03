@@ -1,0 +1,60 @@
+﻿== a025-128-02
+group                           n  center    auto  empty roi>=box
+NZ non_target 25%             146     99%     75%     7%      93%
+NZ non_target 40%             146     99%     79%     1%      99%
+NZ non_target 60%             146    100%     95%     0%      94%
+NZ target_rodent 25%          106      1%     27%     2%      98%
+NZ target_rodent 40%          106      0%     14%     0%     100%
+NZ target_rodent 60%          106      1%     14%     0%      97%
+empty frames: 3/3 judged empty
+iNat non_target 25%            27    100%     81%     7%      93%
+iNat non_target 40%            27    100%     74%     0%     100%
+iNat non_target 60%            27    100%     89%     0%      93%
+iNat target_rodent 25%         39      0%     33%     3%      97%
+iNat target_rodent 40%         39      0%     18%     3%      97%
+iNat target_rodent 60%         39      3%     31%     0%      90%
+== a025-128-kd-01
+group                           n  center    auto  empty roi>=box
+NZ non_target 25%             146     99%     79%     7%      93%
+NZ non_target 40%             146     90%     86%     1%      99%
+NZ non_target 60%             146     93%     90%     0%      94%
+NZ target_rodent 25%          106      7%     30%     2%      98%
+NZ target_rodent 40%          106     21%     33%     0%     100%
+NZ target_rodent 60%          106     23%     41%     0%      97%
+empty frames: 3/3 judged empty
+iNat non_target 25%            27    100%     85%     7%      93%
+iNat non_target 40%            27     96%     85%     0%     100%
+iNat non_target 60%            27    100%     89%     0%      93%
+iNat target_rodent 25%         39      5%     15%     3%      97%
+iNat target_rodent 40%         39      8%     13%     3%      97%
+iNat target_rodent 60%         39     13%     28%     0%      90%
+== a025-128-synth-01
+group                           n  center    auto  empty roi>=box
+NZ non_target 25%             146     67%     75%     7%      93%
+NZ non_target 40%             146     59%     76%     1%      99%
+NZ non_target 60%             146     75%     77%     0%      94%
+NZ target_rodent 25%          106     58%     76%     2%      98%
+NZ target_rodent 40%          106     75%     83%     0%     100%
+NZ target_rodent 60%          106     84%     87%     0%      97%
+empty frames: 3/3 judged empty
+iNat non_target 25%            27     67%     93%     7%      93%
+iNat non_target 40%            27     85%     96%     0%     100%
+iNat non_target 60%            27     89%     85%     0%      93%
+iNat target_rodent 25%         39     26%     31%     3%      97%
+iNat target_rodent 40%         39     33%     49%     3%      97%
+iNat target_rodent 60%         39     59%     62%     0%      90%
+== a025-128-synth-02
+group                           n  center    auto  empty roi>=box
+NZ non_target 25%             146      1%     37%     7%      93%
+NZ non_target 40%             146     12%     52%     1%      99%
+NZ non_target 60%             146     40%     69%     0%      94%
+NZ target_rodent 25%          106     97%     86%     2%      98%
+NZ target_rodent 40%          106     96%     92%     0%     100%
+NZ target_rodent 60%          106     94%     92%     0%      97%
+empty frames: 3/3 judged empty
+iNat non_target 25%            27      0%     56%     7%      93%
+iNat non_target 40%            27     26%     74%     0%     100%
+iNat non_target 60%            27     48%     63%     0%      93%
+iNat target_rodent 25%         39     95%     69%     3%      97%
+iNat target_rodent 40%         39     90%     79%     3%      97%
+iNat target_rodent 60%         39     82%     67%     0%      90%

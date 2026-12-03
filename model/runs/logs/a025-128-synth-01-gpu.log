@@ -1,0 +1,117 @@
+2026-11-27 05:35:05.074907: E external/local_xla/xla/stream_executor/cuda/cuda_fft.cc:477] Unable to register cuFFT factory: Attempting to register factory for plugin cuFFT when one has already been registered
+WARNING: All log messages before absl::InitializeLog() is called are written to STDERR
+E0000 00:00:1795725305.101615    1917 cuda_dnn.cc:8310] Unable to register cuDNN factory: Attempting to register factory for plugin cuDNN when one has already been registered
+E0000 00:00:1795725305.107023    1917 cuda_blas.cc:1418] Unable to register cuBLAS factory: Attempting to register factory for plugin cuBLAS when one has already been registered
+GPU: [PhysicalDevice(name='/physical_device:GPU:0', device_type='GPU')] cap 3500 MB
+I0000 00:00:1795725315.474993    1917 gpu_device.cc:2022] Created device /job:localhost/replica:0/task:0/device:GPU:0 with 3500 MB memory:  -> device: 0, name: NVIDIA GeForce RTX 3060, pci bus id: 0000:07:00.0, compute capability: 8.6
+Epoch 1/20
+I0000 00:00:1795725318.631786    1932 cuda_dnn.cc:529] Loaded cuDNN version 90300
+WARNING: All log messages before absl::InitializeLog() is called are written to STDERR
+I0000 00:00:1795725319.958693    1932 service.cc:148] XLA service 0x7f37b5f0df70 initialized for platform CUDA (this does not guarantee that XLA will be used). Devices:
+I0000 00:00:1795725319.958742    1932 service.cc:156]   StreamExecutor device (0): NVIDIA GeForce RTX 3060, Compute Capability 8.6
+I0000 00:00:1795725320.041294    1932 device_compiler.h:188] Compiled cluster using XLA!  This line is logged at most once for the lifetime of the process.
+260/260 - 14s - loss: 1.8764 - <lambda>: 0.6169 - val_loss: 29.3252 - val_<lambda>: 0.6426 - lr: 0.0010 - 14s/epoch - 55ms/step
+Epoch 2/20
+260/260 - 12s - loss: 1.4807 - <lambda>: 0.6801 - val_loss: 28.7897 - val_<lambda>: 0.6667 - lr: 0.0010 - 12s/epoch - 45ms/step
+Epoch 3/20
+260/260 - 13s - loss: 1.3649 - <lambda>: 0.6907 - val_loss: 28.5558 - val_<lambda>: 0.6782 - lr: 0.0010 - 13s/epoch - 51ms/step
+Epoch 4/20
+260/260 - 13s - loss: 1.3205 - <lambda>: 0.7105 - val_loss: 28.3501 - val_<lambda>: 0.6677 - lr: 0.0010 - 13s/epoch - 52ms/step
+Epoch 5/20
+260/260 - 12s - loss: 1.2819 - <lambda>: 0.7081 - val_loss: 28.2388 - val_<lambda>: 0.6761 - lr: 0.0010 - 12s/epoch - 47ms/step
+Epoch 6/20
+260/260 - 12s - loss: 1.2454 - <lambda>: 0.7187 - val_loss: 28.1603 - val_<lambda>: 0.6677 - lr: 0.0010 - 12s/epoch - 47ms/step
+Epoch 7/20
+260/260 - 12s - loss: 1.2564 - <lambda>: 0.7191 - val_loss: 28.1503 - val_<lambda>: 0.6959 - lr: 0.0010 - 12s/epoch - 46ms/step
+Epoch 8/20
+260/260 - 11s - loss: 1.2422 - <lambda>: 0.7129 - val_loss: 28.1073 - val_<lambda>: 0.6719 - lr: 0.0010 - 11s/epoch - 42ms/step
+Epoch 9/20
+260/260 - 12s - loss: 1.2379 - <lambda>: 0.7220 - val_loss: 28.1377 - val_<lambda>: 0.6635 - lr: 0.0010 - 12s/epoch - 48ms/step
+Epoch 10/20
+260/260 - 12s - loss: 1.2215 - <lambda>: 0.7182 - val_loss: 28.1103 - val_<lambda>: 0.6719 - lr: 0.0010 - 12s/epoch - 46ms/step
+Epoch 11/20
+260/260 - 10s - loss: 1.2220 - <lambda>: 0.7170 - val_loss: 28.1031 - val_<lambda>: 0.6959 - lr: 0.0010 - 10s/epoch - 40ms/step
+Epoch 12/20
+260/260 - 12s - loss: 1.2185 - <lambda>: 0.7240 - val_loss: 28.0937 - val_<lambda>: 0.6897 - lr: 0.0010 - 12s/epoch - 45ms/step
+Epoch 13/20
+260/260 - 11s - loss: 1.2342 - <lambda>: 0.7242 - val_loss: 28.1108 - val_<lambda>: 0.6635 - lr: 0.0010 - 11s/epoch - 43ms/step
+Epoch 14/20
+260/260 - 11s - loss: 1.2404 - <lambda>: 0.7143 - val_loss: 28.0346 - val_<lambda>: 0.6813 - lr: 0.0010 - 11s/epoch - 42ms/step
+Epoch 15/20
+260/260 - 9s - loss: 1.2211 - <lambda>: 0.7223 - val_loss: 28.0217 - val_<lambda>: 0.6823 - lr: 0.0010 - 9s/epoch - 36ms/step
+Epoch 16/20
+260/260 - 10s - loss: 1.2264 - <lambda>: 0.7167 - val_loss: 28.0844 - val_<lambda>: 0.6855 - lr: 0.0010 - 10s/epoch - 38ms/step
+Epoch 17/20
+260/260 - 12s - loss: 1.2139 - <lambda>: 0.7223 - val_loss: 28.0275 - val_<lambda>: 0.6938 - lr: 0.0010 - 12s/epoch - 46ms/step
+Epoch 18/20
+260/260 - 12s - loss: 1.2220 - <lambda>: 0.7201 - val_loss: 28.0750 - val_<lambda>: 0.6708 - lr: 0.0010 - 12s/epoch - 46ms/step
+Epoch 19/20
+260/260 - 12s - loss: 1.1957 - <lambda>: 0.7288 - val_loss: 28.0667 - val_<lambda>: 0.6782 - lr: 3.0000e-04 - 12s/epoch - 46ms/step
+Epoch 20/20
+260/260 - 12s - loss: 1.2129 - <lambda>: 0.7235 - val_loss: 28.0577 - val_<lambda>: 0.6813 - lr: 3.0000e-04 - 12s/epoch - 46ms/step
+Epoch 1/80
+260/260 - 16s - loss: 1.3457 - <lambda>: 0.7023 - val_loss: 27.9928 - val_<lambda>: 0.7147 - lr: 1.0000e-04 - 16s/epoch - 61ms/step
+Epoch 2/80
+260/260 - 12s - loss: 1.1245 - <lambda>: 0.7447 - val_loss: 27.5654 - val_<lambda>: 0.6970 - lr: 1.0000e-04 - 12s/epoch - 44ms/step
+Epoch 3/80
+260/260 - 14s - loss: 1.0266 - <lambda>: 0.7502 - val_loss: 27.3215 - val_<lambda>: 0.7200 - lr: 1.0000e-04 - 14s/epoch - 54ms/step
+Epoch 4/80
+260/260 - 15s - loss: 0.9309 - <lambda>: 0.7768 - val_loss: 27.5931 - val_<lambda>: 0.6970 - lr: 1.0000e-04 - 15s/epoch - 56ms/step
+Epoch 5/80
+260/260 - 13s - loss: 0.8759 - <lambda>: 0.7823 - val_loss: 27.4021 - val_<lambda>: 0.7252 - lr: 1.0000e-04 - 13s/epoch - 49ms/step
+Epoch 6/80
+260/260 - 15s - loss: 0.8076 - <lambda>: 0.8009 - val_loss: 26.8615 - val_<lambda>: 0.7168 - lr: 1.0000e-04 - 15s/epoch - 58ms/step
+Epoch 7/80
+260/260 - 17s - loss: 0.7554 - <lambda>: 0.8045 - val_loss: 26.4022 - val_<lambda>: 0.7220 - lr: 1.0000e-04 - 17s/epoch - 64ms/step
+Epoch 8/80
+260/260 - 11s - loss: 0.7279 - <lambda>: 0.8035 - val_loss: 26.5767 - val_<lambda>: 0.7524 - lr: 1.0000e-04 - 11s/epoch - 44ms/step
+Epoch 9/80
+260/260 - 12s - loss: 0.6771 - <lambda>: 0.8161 - val_loss: 26.9125 - val_<lambda>: 0.7409 - lr: 1.0000e-04 - 12s/epoch - 44ms/step
+Epoch 10/80
+260/260 - 10s - loss: 0.6200 - <lambda>: 0.8298 - val_loss: 26.9056 - val_<lambda>: 0.7492 - lr: 1.0000e-04 - 10s/epoch - 39ms/step
+Epoch 11/80
+260/260 - 11s - loss: 0.5269 - <lambda>: 0.8496 - val_loss: 26.5763 - val_<lambda>: 0.7534 - lr: 3.0000e-05 - 11s/epoch - 40ms/step
+Epoch 12/80
+260/260 - 11s - loss: 0.5110 - <lambda>: 0.8498 - val_loss: 26.2499 - val_<lambda>: 0.7555 - lr: 3.0000e-05 - 11s/epoch - 43ms/step
+Epoch 13/80
+260/260 - 11s - loss: 0.4943 - <lambda>: 0.8537 - val_loss: 26.2726 - val_<lambda>: 0.7346 - lr: 3.0000e-05 - 11s/epoch - 42ms/step
+Epoch 14/80
+260/260 - 11s - loss: 0.4894 - <lambda>: 0.8510 - val_loss: 26.2045 - val_<lambda>: 0.7701 - lr: 3.0000e-05 - 11s/epoch - 44ms/step
+Epoch 15/80
+260/260 - 11s - loss: 0.4761 - <lambda>: 0.8554 - val_loss: 26.1818 - val_<lambda>: 0.7701 - lr: 3.0000e-05 - 11s/epoch - 43ms/step
+Epoch 16/80
+260/260 - 11s - loss: 0.4565 - <lambda>: 0.8607 - val_loss: 26.2402 - val_<lambda>: 0.7544 - lr: 3.0000e-05 - 11s/epoch - 42ms/step
+Epoch 17/80
+260/260 - 11s - loss: 0.4643 - <lambda>: 0.8578 - val_loss: 26.3260 - val_<lambda>: 0.7649 - lr: 3.0000e-05 - 11s/epoch - 42ms/step
+Epoch 18/80
+260/260 - 11s - loss: 0.4567 - <lambda>: 0.8604 - val_loss: 26.5606 - val_<lambda>: 0.7701 - lr: 3.0000e-05 - 11s/epoch - 41ms/step
+Epoch 19/80
+260/260 - 11s - loss: 0.4096 - <lambda>: 0.8734 - val_loss: 26.2344 - val_<lambda>: 0.7429 - lr: 9.0000e-06 - 11s/epoch - 42ms/step
+Epoch 20/80
+260/260 - 11s - loss: 0.4105 - <lambda>: 0.8756 - val_loss: 26.1899 - val_<lambda>: 0.7638 - lr: 9.0000e-06 - 11s/epoch - 43ms/step
+Epoch 21/80
+260/260 - 11s - loss: 0.4126 - <lambda>: 0.8732 - val_loss: 26.3652 - val_<lambda>: 0.7712 - lr: 9.0000e-06 - 11s/epoch - 43ms/step
+Epoch 22/80
+260/260 - 11s - loss: 0.3936 - <lambda>: 0.8754 - val_loss: 26.2886 - val_<lambda>: 0.7607 - lr: 2.7000e-06 - 11s/epoch - 41ms/step
+Epoch 23/80
+260/260 - 11s - loss: 0.3924 - <lambda>: 0.8720 - val_loss: 26.1928 - val_<lambda>: 0.7597 - lr: 2.7000e-06 - 11s/epoch - 42ms/step
+Epoch 24/80
+260/260 - 11s - loss: 0.3941 - <lambda>: 0.8720 - val_loss: 26.2564 - val_<lambda>: 0.7712 - lr: 2.7000e-06 - 11s/epoch - 42ms/step
+Epoch 25/80
+260/260 - 11s - loss: 0.3809 - <lambda>: 0.8790 - val_loss: 26.2168 - val_<lambda>: 0.7649 - lr: 1.0000e-06 - 11s/epoch - 42ms/step
+/home/vjhw/tfgpu/lib/python3.12/site-packages/tf_keras/src/saving/serialization_lib.py:159: UserWarning: The object being serialized includes a `lambda`. This is unsafe. In order to reload the object, you will have to pass `safe_mode=False` to the loading function. Please avoid using `lambda` in the future, and use named Python functions instead. This is the `lambda` being serialized:         metrics = [lambda y, p: tf.keras.metrics.categorical_accuracy(y[:, :classes], p)]
+
+  config_arr = [serialize_keras_object(x) for x in obj]
+/home/vjhw/tfgpu/lib/python3.12/site-packages/tensorflow/lite/python/convert.py:997: UserWarning: Statistics for quantized inputs were expected, but not specified; continuing anyway.
+  warnings.warn(
+W0000 00:00:1795725870.685901    1917 tf_tfl_flatbuffer_helpers.cc:365] Ignored output_format.
+W0000 00:00:1795725870.685959    1917 tf_tfl_flatbuffer_helpers.cc:368] Ignored drop_control_dependency.
+I0000 00:00:1795725870.730292    1917 mlir_graph_optimization_pass.cc:401] MLIR V1 optimization pass is not enabled
+fully_quantize: 0, inference_type: 6, input_inference_type: INT8, output_inference_type: INT8
+/home/vjhw/tfgpu/lib/python3.12/site-packages/tensorflow/lite/python/interpreter.py:451: UserWarning:     Warning: Please use the LiteRT interpreter from the ai_edge_litert package.
+    See the [migration guide](https://ai.google.dev/edge/litert/migration)
+    for details.
+    
+  warnings.warn(_INTERPRETER_DELETION_WARNING)
+INFO: Created TensorFlow Lite XNNPACK delegate for CPU.
+Saved runs/a025-128-synth-01; INT8 model 301,616 bytes. Test set was not evaluated.

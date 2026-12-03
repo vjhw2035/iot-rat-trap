@@ -1,0 +1,4 @@
+tensorflow==2.18.1
+tf-keras==2.18.0
+numpy==1.26.4
+Pillow==11.3.0

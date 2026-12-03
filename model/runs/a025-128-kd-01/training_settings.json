@@ -1,0 +1,13 @@
+{
+  "epochs": 20,
+  "finetune_epochs": 80,
+  "finetune_layers": 0,
+  "finetune_lr": 0.0001,
+  "patience": 10,
+  "teacher": "runs\\teacher-01",
+  "kd_temperature": 8.0,
+  "kd_hard_weight": 0.3,
+  "batch_size": 16,
+  "synthetic_only": false,
+  "tensorflow": "2.18.1"
+}

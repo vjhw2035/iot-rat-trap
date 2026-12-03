@@ -1,0 +1,14 @@
+{
+  "class_names": [
+    "target_rodent",
+    "non_target"
+  ],
+  "image_size": 128,
+  "alpha": 0.25,
+  "seed": 42,
+  "validation_fraction": 0.15,
+  "test_fraction": 0.15,
+  "roi": null,
+  "pretrained_url": "https://storage.googleapis.com/tensorflow/keras-applications/mobilenet/mobilenet_2_5_128_tf_no_top.h5",
+  "pretrained_sha256": "7d8b7f3c9555cb4579f9659ee233a540e66fd7ad514c0a8b14493b667447c5d6"
+}

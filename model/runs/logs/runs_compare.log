@@ -1,0 +1,128 @@
+WARNING:tensorflow:From C:\Users\vjhw2\OneDrive\문서\ChatGPT\IoT\.venv\Lib\site-packages\tf_keras\src\losses.py:2976: The name tf.losses.sparse_softmax_cross_entropy is deprecated. Please use tf.compat.v1.losses.sparse_softmax_cross_entropy instead.
+
+WARNING:tensorflow:From C:\Users\vjhw2\OneDrive\문서\ChatGPT\IoT\.venv\Lib\site-packages\tf_keras\src\backend.py:1400: The name tf.executing_eagerly_outside_functions is deprecated. Please use tf.compat.v1.executing_eagerly_outside_functions instead.
+
+WARNING:tensorflow:From C:\Users\vjhw2\OneDrive\문서\ChatGPT\IoT\.venv\Lib\site-packages\tf_keras\src\layers\normalization\batch_normalization.py:979: The name tf.nn.fused_batch_norm is deprecated. Please use tf.compat.v1.nn.fused_batch_norm instead.
+
+WARNING:tensorflow:From C:\Users\vjhw2\OneDrive\문서\ChatGPT\IoT\.venv\Lib\site-packages\tf_keras\src\utils\tf_utils.py:492: The name tf.ragged.RaggedTensorValue is deprecated. Please use tf.compat.v1.ragged.RaggedTensorValue instead.
+
+WARNING:tensorflow:From C:\Users\vjhw2\OneDrive\문서\ChatGPT\IoT\.venv\Lib\site-packages\tf_keras\src\engine\base_layer_utils.py:384: The name tf.executing_eagerly_outside_functions is deprecated. Please use tf.compat.v1.executing_eagerly_outside_functions instead.
+
+C:\Users\vjhw2\OneDrive\문서\ChatGPT\IoT\.venv\Lib\site-packages\tensorflow\lite\python\convert.py:997: UserWarning: Statistics for quantized inputs were expected, but not specified; continuing anyway.
+  warnings.warn(
+WARNING: All log messages before absl::InitializeLog() is called are written to STDERR
+W0000 00:00:1795611143.300833   17836 tf_tfl_flatbuffer_helpers.cc:365] Ignored output_format.
+W0000 00:00:1795611143.301487   17836 tf_tfl_flatbuffer_helpers.cc:368] Ignored drop_control_dependency.
+I0000 00:00:1795611143.386673   17836 mlir_graph_optimization_pass.cc:401] MLIR V1 optimization pass is not enabled
+fully_quantize: 0, inference_type: 6, input_inference_type: INT8, output_inference_type: INT8
+C:\Users\vjhw2\OneDrive\문서\ChatGPT\IoT\.venv\Lib\site-packages\tensorflow\lite\python\interpreter.py:451: UserWarning:     Warning: Please use the LiteRT interpreter from the ai_edge_litert package.
+    See the [migration guide](https://ai.google.dev/edge/litert/migration)
+    for details.
+    
+  warnings.warn(_INTERPRETER_DELETION_WARNING)
+INFO: Created TensorFlow Lite XNNPACK delegate for CPU.
+{"model": "v1_0.1_ei", "size": 128, "train_acc": 0.777, "val_float": 0.696, "val_int8": 0.661, "inat_rodent_int8": 0.33, "nz_int8": 0.696, "flash_kb": 81, "arena_est_kb": 96, "epochs_ft": 12}
+WARNING:tensorflow:`input_shape` is undefined or non-square, or `rows` is not in [128, 160, 192, 224]. Weights for input shape (224, 224) will be loaded as the default.
+WARNING:tensorflow:`input_shape` is undefined or non-square, or `rows` is not in [128, 160, 192, 224]. Weights for input shape (224, 224) will be loaded as the default.
+Downloading data from https://storage.googleapis.com/tensorflow/keras-applications/mobilenet/mobilenet_2_5_224_tf_no_top.h5
+
+   8192/2108140 [..............................] - ETA: 0s
+  32768/2108140 [..............................] - ETA: 5s
+  49152/2108140 [..............................] - ETA: 7s
+  81920/2108140 [>.............................] - ETA: 8s
+ 114688/2108140 [>.............................] - ETA: 6s
+ 147456/2108140 [=>............................] - ETA: 5s
+ 196608/2108140 [=>............................] - ETA: 4s
+ 245760/2108140 [==>...........................] - ETA: 4s
+ 344064/2108140 [===>..........................] - ETA: 3s
+ 434176/2108140 [=====>........................] - ETA: 2s
+ 565248/2108140 [=======>......................] - ETA: 1s
+ 720896/2108140 [=========>....................] - ETA: 1s
+ 917504/2108140 [============>.................] - ETA: 1s
+1212416/2108140 [================>.............] - ETA: 0s
+1540096/2108140 [====================>.........] - ETA: 0s
+2015232/2108140 [===========================>..] - ETA: 0s
+2108140/2108140 [==============================] - 1s 0us/step
+C:\Users\vjhw2\OneDrive\문서\ChatGPT\IoT\.venv\Lib\site-packages\tensorflow\lite\python\convert.py:997: UserWarning: Statistics for quantized inputs were expected, but not specified; continuing anyway.
+  warnings.warn(
+W0000 00:00:1795611181.954698   17836 tf_tfl_flatbuffer_helpers.cc:365] Ignored output_format.
+W0000 00:00:1795611181.954771   17836 tf_tfl_flatbuffer_helpers.cc:368] Ignored drop_control_dependency.
+fully_quantize: 0, inference_type: 6, input_inference_type: INT8, output_inference_type: INT8
+C:\Users\vjhw2\OneDrive\문서\ChatGPT\IoT\.venv\Lib\site-packages\tensorflow\lite\python\interpreter.py:451: UserWarning:     Warning: Please use the LiteRT interpreter from the ai_edge_litert package.
+    See the [migration guide](https://ai.google.dev/edge/litert/migration)
+    for details.
+    
+  warnings.warn(_INTERPRETER_DELETION_WARNING)
+{"model": "v1_0.25", "size": 96, "train_acc": 0.918, "val_float": 0.69, "val_int8": 0.667, "inat_rodent_int8": 0.72, "nz_int8": 0.688, "flash_kb": 296, "arena_est_kb": 54, "epochs_ft": 14}
+Downloading data from https://storage.googleapis.com/tensorflow/keras-applications/mobilenet/mobilenet_2_5_128_tf_no_top.h5
+
+   8192/2108140 [..............................] - ETA: 0s
+  49152/2108140 [..............................] - ETA: 5s
+  81920/2108140 [>.............................] - ETA: 6s
+ 344064/2108140 [===>..........................] - ETA: 1s
+ 540672/2108140 [======>.......................] - ETA: 1s
+ 819200/2108140 [==========>...................] - ETA: 0s
+1097728/2108140 [==============>...............] - ETA: 0s
+1490944/2108140 [====================>.........] - ETA: 0s
+2031616/2108140 [===========================>..] - ETA: 0s
+2108140/2108140 [==============================] - 1s 0us/step
+C:\Users\vjhw2\OneDrive\문서\ChatGPT\IoT\.venv\Lib\site-packages\tensorflow\lite\python\convert.py:997: UserWarning: Statistics for quantized inputs were expected, but not specified; continuing anyway.
+  warnings.warn(
+W0000 00:00:1795611221.573535   17836 tf_tfl_flatbuffer_helpers.cc:365] Ignored output_format.
+W0000 00:00:1795611221.573627   17836 tf_tfl_flatbuffer_helpers.cc:368] Ignored drop_control_dependency.
+fully_quantize: 0, inference_type: 6, input_inference_type: INT8, output_inference_type: INT8
+C:\Users\vjhw2\OneDrive\문서\ChatGPT\IoT\.venv\Lib\site-packages\tensorflow\lite\python\interpreter.py:451: UserWarning:     Warning: Please use the LiteRT interpreter from the ai_edge_litert package.
+    See the [migration guide](https://ai.google.dev/edge/litert/migration)
+    for details.
+    
+  warnings.warn(_INTERPRETER_DELETION_WARNING)
+{"model": "v1_0.25", "size": 128, "train_acc": 0.913, "val_float": 0.756, "val_int8": 0.768, "inat_rodent_int8": 0.5, "nz_int8": 0.804, "flash_kb": 296, "arena_est_kb": 96, "epochs_ft": 10}
+Downloading data from https://storage.googleapis.com/tensorflow/keras-applications/mobilenet_v2/mobilenet_v2_weights_tf_dim_ordering_tf_kernels_0.35_96_no_top.h5
+
+   8192/2019640 [..............................] - ETA: 0s
+  32768/2019640 [..............................] - ETA: 6s
+  49152/2019640 [..............................] - ETA: 7s
+  81920/2019640 [>.............................] - ETA: 7s
+ 131072/2019640 [>.............................] - ETA: 5s
+ 163840/2019640 [=>............................] - ETA: 5s
+ 212992/2019640 [==>...........................] - ETA: 4s
+ 278528/2019640 [===>..........................] - ETA: 3s
+ 385024/2019640 [====>.........................] - ETA: 2s
+ 491520/2019640 [======>.......................] - ETA: 2s
+ 647168/2019640 [========>.....................] - ETA: 1s
+ 868352/2019640 [===========>..................] - ETA: 1s
+1130496/2019640 [===============>..............] - ETA: 0s
+1490944/2019640 [=====================>........] - ETA: 0s
+1982464/2019640 [============================>.] - ETA: 0s
+2019640/2019640 [==============================] - 1s 0us/step
+C:\Users\vjhw2\OneDrive\문서\ChatGPT\IoT\.venv\Lib\site-packages\tensorflow\lite\python\convert.py:997: UserWarning: Statistics for quantized inputs were expected, but not specified; continuing anyway.
+  warnings.warn(
+W0000 00:00:1795611271.887678   17836 tf_tfl_flatbuffer_helpers.cc:365] Ignored output_format.
+W0000 00:00:1795611271.887762   17836 tf_tfl_flatbuffer_helpers.cc:368] Ignored drop_control_dependency.
+fully_quantize: 0, inference_type: 6, input_inference_type: INT8, output_inference_type: INT8
+C:\Users\vjhw2\OneDrive\문서\ChatGPT\IoT\.venv\Lib\site-packages\tensorflow\lite\python\interpreter.py:451: UserWarning:     Warning: Please use the LiteRT interpreter from the ai_edge_litert package.
+    See the [migration guide](https://ai.google.dev/edge/litert/migration)
+    for details.
+    
+  warnings.warn(_INTERPRETER_DELETION_WARNING)
+{"model": "v2_0.35", "size": 96, "train_acc": 0.955, "val_float": 0.738, "val_int8": 0.72, "inat_rodent_int8": 0.72, "nz_int8": 0.725, "flash_kb": 602, "arena_est_kb": 135, "epochs_ft": 8}
+Downloading data from https://storage.googleapis.com/tensorflow/keras-applications/mobilenet_v2/mobilenet_v2_weights_tf_dim_ordering_tf_kernels_0.35_128_no_top.h5
+
+   8192/2019640 [..............................] - ETA: 0s
+  49152/2019640 [..............................] - ETA: 4s
+  81920/2019640 [>.............................] - ETA: 5s
+ 704512/2019640 [=========>....................] - ETA: 0s
+1343488/2019640 [==================>...........] - ETA: 0s
+1998848/2019640 [============================>.] - ETA: 0s
+2019640/2019640 [==============================] - 0s 0us/step
+C:\Users\vjhw2\OneDrive\문서\ChatGPT\IoT\.venv\Lib\site-packages\tensorflow\lite\python\convert.py:997: UserWarning: Statistics for quantized inputs were expected, but not specified; continuing anyway.
+  warnings.warn(
+W0000 00:00:1795611337.636998   17836 tf_tfl_flatbuffer_helpers.cc:365] Ignored output_format.
+W0000 00:00:1795611337.637097   17836 tf_tfl_flatbuffer_helpers.cc:368] Ignored drop_control_dependency.
+fully_quantize: 0, inference_type: 6, input_inference_type: INT8, output_inference_type: INT8
+C:\Users\vjhw2\OneDrive\문서\ChatGPT\IoT\.venv\Lib\site-packages\tensorflow\lite\python\interpreter.py:451: UserWarning:     Warning: Please use the LiteRT interpreter from the ai_edge_litert package.
+    See the [migration guide](https://ai.google.dev/edge/litert/migration)
+    for details.
+    
+  warnings.warn(_INTERPRETER_DELETION_WARNING)
+{"model": "v2_0.35", "size": 128, "train_acc": 0.969, "val_float": 0.774, "val_int8": 0.738, "inat_rodent_int8": 0.5, "nz_int8": 0.768, "flash_kb": 602, "arena_est_kb": 240, "epochs_ft": 9}

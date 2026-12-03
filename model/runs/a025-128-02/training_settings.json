@@ -1,0 +1,10 @@
+{
+  "epochs": 20,
+  "finetune_epochs": 80,
+  "finetune_layers": 0,
+  "finetune_lr": 0.0001,
+  "patience": 10,
+  "batch_size": 16,
+  "synthetic_only": false,
+  "tensorflow": "2.18.1"
+}

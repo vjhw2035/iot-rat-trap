@@ -1,0 +1,37 @@
+{
+  "source_root": "/home/vjhw/iot/data",
+  "class_names": [
+    "target_rodent",
+    "non_target"
+  ],
+  "preprocessing": {
+    "image_size": 128,
+    "roi": null,
+    "resize": "center square crop, Pillow BOX downscale, Pillow L grayscale x3"
+  },
+  "seed": 42,
+  "counts": {
+    "train": {
+      "target_rodent": 1526,
+      "non_target": 2208
+    },
+    "val": {
+      "target_rodent": 382,
+      "non_target": 494
+    },
+    "test": {
+      "target_rodent": 158,
+      "non_target": 162
+    }
+  },
+  "synth": {
+    "backgrounds": "D:\\study\\2026_2_final_exam\\IoT\\project\\camera\\photos\\synth_bg_20261127",
+    "copies": 2,
+    "skipped": {
+      "bad cutout": 638,
+      "judged empty": 27
+    },
+    "added": 2969
+  },
+  "variant": "no_inat"
+}

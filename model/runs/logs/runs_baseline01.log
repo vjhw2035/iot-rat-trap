@@ -1,0 +1,46 @@
+WARNING:tensorflow:From C:\Users\vjhw2\OneDrive\문서\ChatGPT\IoT\.venv\Lib\site-packages\tf_keras\src\losses.py:2976: The name tf.losses.sparse_softmax_cross_entropy is deprecated. Please use tf.compat.v1.losses.sparse_softmax_cross_entropy instead.
+
+WARNING:tensorflow:From C:\Users\vjhw2\OneDrive\문서\ChatGPT\IoT\.venv\Lib\site-packages\tf_keras\src\backend.py:1400: The name tf.executing_eagerly_outside_functions is deprecated. Please use tf.compat.v1.executing_eagerly_outside_functions instead.
+
+WARNING:tensorflow:From C:\Users\vjhw2\OneDrive\문서\ChatGPT\IoT\.venv\Lib\site-packages\tf_keras\src\layers\normalization\batch_normalization.py:979: The name tf.nn.fused_batch_norm is deprecated. Please use tf.compat.v1.nn.fused_batch_norm instead.
+
+Epoch 1/20
+WARNING:tensorflow:From C:\Users\vjhw2\OneDrive\문서\ChatGPT\IoT\.venv\Lib\site-packages\tf_keras\src\utils\tf_utils.py:492: The name tf.ragged.RaggedTensorValue is deprecated. Please use tf.compat.v1.ragged.RaggedTensorValue instead.
+
+WARNING:tensorflow:From C:\Users\vjhw2\OneDrive\문서\ChatGPT\IoT\.venv\Lib\site-packages\tf_keras\src\engine\base_layer_utils.py:384: The name tf.executing_eagerly_outside_functions is deprecated. Please use tf.compat.v1.executing_eagerly_outside_functions instead.
+
+47/47 - 3s - loss: 0.9129 - accuracy: 0.5361 - val_loss: 0.6612 - val_accuracy: 0.6310 - 3s/epoch - 74ms/step
+Epoch 2/20
+47/47 - 2s - loss: 0.7943 - accuracy: 0.5842 - val_loss: 0.6185 - val_accuracy: 0.6548 - 2s/epoch - 45ms/step
+Epoch 3/20
+47/47 - 2s - loss: 0.7300 - accuracy: 0.6190 - val_loss: 0.6143 - val_accuracy: 0.6548 - 2s/epoch - 45ms/step
+Epoch 4/20
+47/47 - 2s - loss: 0.7328 - accuracy: 0.6297 - val_loss: 0.6078 - val_accuracy: 0.6667 - 2s/epoch - 40ms/step
+Epoch 5/20
+47/47 - 2s - loss: 0.6906 - accuracy: 0.6230 - val_loss: 0.6179 - val_accuracy: 0.6548 - 2s/epoch - 36ms/step
+Epoch 6/20
+47/47 - 2s - loss: 0.6586 - accuracy: 0.6551 - val_loss: 0.5994 - val_accuracy: 0.6726 - 2s/epoch - 40ms/step
+Epoch 7/20
+47/47 - 2s - loss: 0.6357 - accuracy: 0.6551 - val_loss: 0.6152 - val_accuracy: 0.6607 - 2s/epoch - 36ms/step
+Epoch 8/20
+47/47 - 2s - loss: 0.6423 - accuracy: 0.6698 - val_loss: 0.6045 - val_accuracy: 0.6726 - 2s/epoch - 35ms/step
+Epoch 9/20
+47/47 - 2s - loss: 0.6116 - accuracy: 0.6765 - val_loss: 0.6123 - val_accuracy: 0.6488 - 2s/epoch - 36ms/step
+Epoch 10/20
+47/47 - 2s - loss: 0.6570 - accuracy: 0.6658 - val_loss: 0.6143 - val_accuracy: 0.6667 - 2s/epoch - 35ms/step
+Epoch 11/20
+47/47 - 2s - loss: 0.6047 - accuracy: 0.6939 - val_loss: 0.6067 - val_accuracy: 0.6726 - 2s/epoch - 36ms/step
+C:\Users\vjhw2\OneDrive\문서\ChatGPT\IoT\.venv\Lib\site-packages\tensorflow\lite\python\convert.py:997: UserWarning: Statistics for quantized inputs were expected, but not specified; continuing anyway.
+  warnings.warn(
+WARNING: All log messages before absl::InitializeLog() is called are written to STDERR
+W0000 00:00:1795610753.613291   12124 tf_tfl_flatbuffer_helpers.cc:365] Ignored output_format.
+W0000 00:00:1795610753.613404   12124 tf_tfl_flatbuffer_helpers.cc:368] Ignored drop_control_dependency.
+I0000 00:00:1795610753.695737   12124 mlir_graph_optimization_pass.cc:401] MLIR V1 optimization pass is not enabled
+fully_quantize: 0, inference_type: 6, input_inference_type: INT8, output_inference_type: INT8
+C:\Users\vjhw2\OneDrive\문서\ChatGPT\IoT\.venv\Lib\site-packages\tensorflow\lite\python\interpreter.py:451: UserWarning:     Warning: Please use the LiteRT interpreter from the ai_edge_litert package.
+    See the [migration guide](https://ai.google.dev/edge/litert/migration)
+    for details.
+    
+  warnings.warn(_INTERPRETER_DELETION_WARNING)
+INFO: Created TensorFlow Lite XNNPACK delegate for CPU.
+Saved runs\baseline-01; INT8 model 85,008 bytes. Test set was not evaluated.

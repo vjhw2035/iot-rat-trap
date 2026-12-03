@@ -1,0 +1,7 @@
+{
+  "teacher": "EfficientNetB0",
+  "input_size": 224,
+  "train_accuracy": 0.9443105110896818,
+  "val_accuracy": 0.8369905956112853,
+  "manifest_sha256": "31e14430e4e0fd27e00e06b02fce67643e2db0c88e970a6104e4a17ab5b15855"
+}
